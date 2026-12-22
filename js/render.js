@@ -37,7 +37,7 @@ function updateHobbyOptions(state, keepSelection = true) {
 }
 
 export function createInterface(catalog, store) {
-  const ui = { view: 'wheel', focusId: null, selectedId: null, spinning: false, spinId: 0 };
+  const ui = { view: 'wheel', focusId: null, selectedId: null, landedId: null, spinning: false, spinId: 0 };
   let treeSignature = ''; let wheelSignature = ''; let optionsSignature = '';
   let preferencesSignature = '';
   let renderedJournal = null; let renderedPatterns = null;
@@ -60,12 +60,15 @@ export function createInterface(catalog, store) {
     const state = store.getState(); const node = state.nodes[ui.selectedId];
     const region = byId('suggestion');
     const copy = el('div', 'suggestion-copy');
-    copy.append(el('p', 'eyebrow', 'Just a possibility'));
+    const landed = Boolean(node) && ui.landedId === node.id;
+    region.classList.toggle('suggestion--landed', landed);
+    copy.append(el('p', 'eyebrow', landed ? 'The wheel landed on' : 'Just a possibility'));
     if (node) {
       copy.append(el('h4', '', node.label));
       const actions = el('div', 'suggestion-actions');
       actions.append(button('Check in with this', 'use-suggestion', 'btn btn--secondary'));
       if (node.children.length) actions.append(button('Explore inside', 'focus', 'btn btn--quiet', node.id));
+      if (landed) actions.append(button('Spin again', 'spin', 'btn btn--quiet'));
       region.replaceChildren(iconBadge(node), copy, actions);
       if (state.locked && state.current?.id !== node.id) copy.append(el('p', 'field-hint', 'Your current hobby is locked. Unlock before saving a change.'));
     } else {
@@ -127,9 +130,9 @@ export function createInterface(catalog, store) {
   };
   buildForm(store.getState());
   ctx.wheel = createWheel(byId('wheel-mount'), {
-    onSelect(id) { if (ui.spinning) { ui.spinning = false; ui.spinId++; } ui.selectedId = id; ctx.refresh(); },
+    onSelect(id) { if (ui.spinning) { ui.spinning = false; ui.spinId++; } ui.selectedId = id; ui.landedId = null; ctx.refresh(); },
     onFocus: ctx.setFocus,
-    onResult(id) { ui.selectedId = id; ctx.renderSuggestion(); announce(`${store.getState().nodes[id]?.label || 'A possibility'} came up. Your current hobby has not changed.`); },
+    onResult(id) { ui.selectedId = ui.landedId = id; ctx.renderSuggestion(); byId('suggestion').scrollIntoView({ behavior: 'instant', block: 'nearest' }); announce(`${store.getState().nodes[id]?.label || 'A possibility'} came up. It is only an idea until you check in.`); },
   });
   ctx.refresh(); ctx.resetDraft();
   store.subscribe(ctx.refresh);
