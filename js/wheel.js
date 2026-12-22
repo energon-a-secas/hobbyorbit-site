@@ -152,7 +152,7 @@ export function createWheel(element, options = {}) {
       finishSpin(request);
       return request.promise;
     }
-    const duration = candidates.length === 1 ? 1100 : 2400;
+    const duration = candidates.length === 1 ? 700 : 1500;
     const animate = (now) => {
       if (pending !== request || destroyed) return;
       const progress = Math.min(1, (now - request.start) / duration);

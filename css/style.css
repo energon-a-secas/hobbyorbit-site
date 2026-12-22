@@ -74,6 +74,9 @@ h4 { font-size: var(--text-base); }
 .suggestion-copy { flex: 1; min-width: 0; }
 .suggestion-copy .eyebrow { color: var(--text-muted); font-size: .65rem; margin-bottom: var(--space-1); }
 .suggestion-copy h4 { overflow-wrap: anywhere; }
+.suggestion--landed { padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-lg); background: var(--surface-1); }
+.suggestion--landed .eyebrow { color: var(--text-secondary); font-size: var(--text-sm); }
+.suggestion--landed h4 { font-size: var(--text-2xl); line-height: 1.2; }
 .suggestion-copy .field-hint { margin-top: var(--space-1); }
 .suggestion-actions { display: flex; flex-direction: column; flex-shrink: 0; align-items: stretch; }
 .suggestion-actions .btn { font-size: var(--text-xs); }
@@ -260,4 +263,10 @@ legend { margin-bottom: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
+}
+/* The result of a spin: the name gets the full row, the choices sit under it. */
+@media (max-width: 760px) {
+  .suggestion--landed { flex-wrap: wrap; }
+  .suggestion--landed > .suggestion-copy { flex: 1 1 calc(100% - 54px - var(--space-3)); }
+  .suggestion--landed > .suggestion-actions { flex: 1 1 100%; flex-flow: row wrap; max-width: none; margin-left: 0; }
 }
