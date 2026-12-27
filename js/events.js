@@ -3,6 +3,7 @@ import { byId, announce, showError } from './ui-dom.js';
 import { openCatalog, openEditor, openShare, openImport, openLock, confirmAction } from './dialogs.js';
 import { openCompass } from './dialogs-compass.js';
 import { openSeason } from './dialogs-season.js';
+import { openHobby } from './dialogs-hobby.js';
 import { showToast } from './neorgon-dom.js';
 import { describeAward } from './progress.js';
 import { journalCsv } from './cycles.js';
@@ -16,6 +17,12 @@ export function bindEvents(ctx) {
     ctx.setView('wheel');
     byId('checkin-title').scrollIntoView({ behavior: 'instant', block: 'center' });
     byId('checkin-hobby').focus({ preventScroll: true });
+  };
+  ctx.openCompass = (id) => openCompass(ctx, id);
+  ctx.startCheckin = (id) => {
+    byId('checkin-hobby').value = id;
+    showError('checkin-error'); goCheckin();
+    announce('Ready for your check-in. Choose a feeling, then save when you want.');
   };
   const handlers = {
     async spin() {
@@ -42,6 +49,7 @@ export function bindEvents(ctx) {
     'open-view': (target) => { ctx.setView(target.dataset.id, true); byId('main').scrollIntoView({ behavior: 'instant', block: 'start' }); },
     compass: (target) => openCompass(ctx, target.dataset.id),
     season: () => openSeason(ctx),
+    hobby: (target) => openHobby(ctx, target.dataset.id),
     'end-season'(target) {
       confirmAction({ title: 'Take this banner down?', description: 'The season ends now. Days already recorded inside it keep the double XP they earned; later check-ins earn the usual amount.', label: 'Take it down',
         onConfirm: () => { const result = ctx.extras.endSeason(target.dataset.id); if (result.ok) announce('The season is over. What it earned stays.'); return result; },
@@ -110,6 +118,9 @@ export function bindEvents(ctx) {
     // Say what the check-in earned, so the number on Progress is never a surprise.
     const after = ctx.insight().game;
     const earned = [describeAward(after.awards.get(store.getState().journal.at(-1).id))];
+    // A return after real time away is the moment worth marking.
+    const back = after.returns.find(item => item.entryId === store.getState().journal.at(-1).id);
+    if (back) earned.push(`Welcome back to ${store.getState().current.label} after ${back.gapDays} days.`);
     if (after.level > before.level) earned.push(`You reached level ${after.level}.`);
     const wasEarned = new Set(before.titles.filter(title => title.unlockedAt).map(title => title.id));
     after.titles.filter(title => title.unlockedAt && !wasEarned.has(title.id)).forEach(title => earned.push(`New title: ${title.name}.`));

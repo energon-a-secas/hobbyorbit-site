@@ -116,7 +116,9 @@ function hobbyRow(hobby, compass) {
   const row = el('li', 'progress-row');
   const body = el('div', 'progress-body');
   const heading = el('div', 'progress-heading');
-  heading.append(el('strong', '', hobby.label), el('span', 'tag', `${hobby.rank} · Level ${hobby.level}`));
+  const name = button(hobby.label, 'hobby', 'progress-name', hobby.id);
+  name.setAttribute('aria-label', `${hobby.label}: open details`);
+  heading.append(name, el('span', 'tag', `${hobby.rank} · Level ${hobby.level}`));
   if (hobby.inSeason) heading.append(el('span', 'tag tag--glow', 'In season ×2'));
   if (hobby.charge > 0) heading.append(el('span', 'tag tag--glow', `Rested ${multiplier(1 + hobby.charge)}`));
   if (!hobby.onWheel) heading.append(el('span', 'muted', 'No longer on the wheel'));
