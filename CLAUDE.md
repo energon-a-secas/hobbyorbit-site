@@ -29,8 +29,8 @@ the user reloads; they must never clear personal data.
   glow and the calendar lenses, all derived from the journal and never stored.
   The XP rules are the iPhone app's (`../hobbyorbit-ios`, `GameEngine.swift`);
   change them in both or not at all.
-- `js/extras.js` owns the compass (where you left off, next step, blocker) under
-  its own key, `hobbyorbit:extras:v1`, and in a backup's optional `extras` field.
+- `js/extras.js` owns the compass (where you left off, next step, blocker) and
+  declared seasons (double XP for their hobbies while they run) under its own key, `hobbyorbit:extras:v1`, and in a backup's optional `extras` field.
 - `js/pwa.js`, `sw.js`, `offline-assets.js` own installation and offline access.
   The service worker answers only the app's own page from its cache; any other
   page on the origin goes to the network. A returning visitor's older worker,

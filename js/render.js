@@ -48,11 +48,11 @@ export function createInterface(catalog, store, extras) {
   const ctx = { catalog, store, extras, ui, wheel: null };
   // Progress and cycles are derived, so they are worked out once per change (and per day).
   ctx.insight = () => {
-    const state = store.getState(); const compass = extras.get().compass; const now = new Date();
+    const state = store.getState(); const kept = extras.get(); const compass = kept.compass; const now = new Date();
     const date = localDateOf(now);
-    if (!insightKey || insightKey[0] !== state || insightKey[1] !== compass || insightKey[2] !== date) {
-      insight = { game: evaluate(state, compass, now), cycles: buildCycles(state, now), compass };
-      insightKey = [state, compass, date];
+    if (!insightKey || insightKey[0] !== state || insightKey[1] !== kept || insightKey[2] !== date) {
+      insight = { game: evaluate(state, kept, now), cycles: buildCycles(state, now), compass };
+      insightKey = [state, kept, date];
     }
     return insight;
   };

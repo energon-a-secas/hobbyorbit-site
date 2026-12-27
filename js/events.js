@@ -2,6 +2,8 @@ import { downloadText } from './neorgon-dom.js';
 import { byId, announce, showError } from './ui-dom.js';
 import { openCatalog, openEditor, openShare, openImport, openLock, confirmAction } from './dialogs.js';
 import { openCompass } from './dialogs-compass.js';
+import { openSeason } from './dialogs-season.js';
+import { showToast } from './neorgon-dom.js';
 import { describeAward } from './progress.js';
 import { journalCsv } from './cycles.js';
 import { debounce } from './neorgon-dom.js';
@@ -39,6 +41,12 @@ export function bindEvents(ctx) {
     'toggle-lock': () => openLock(ctx),
     'open-view': (target) => { ctx.setView(target.dataset.id, true); byId('main').scrollIntoView({ behavior: 'instant', block: 'start' }); },
     compass: (target) => openCompass(ctx, target.dataset.id),
+    season: () => openSeason(ctx),
+    'end-season'(target) {
+      confirmAction({ title: 'Take this banner down?', description: 'The season ends now. Days already recorded inside it keep the double XP they earned; later check-ins earn the usual amount.', label: 'Take it down',
+        onConfirm: () => { const result = ctx.extras.endSeason(target.dataset.id); if (result.ok) announce('The season is over. What it earned stays.'); return result; },
+      });
+    },
     'clear-journal-filter'() { ui.journalText = ''; ui.journalHobby = ''; byId('journal-search').value = ''; ctx.refresh(); byId('journal-search').focus(); },
     'export-csv'() {
       const state = store.getState();
@@ -105,6 +113,7 @@ export function bindEvents(ctx) {
     if (after.level > before.level) earned.push(`You reached level ${after.level}.`);
     const wasEarned = new Set(before.titles.filter(title => title.unlockedAt).map(title => title.id));
     after.titles.filter(title => title.unlockedAt && !wasEarned.has(title.id)).forEach(title => earned.push(`New title: ${title.name}.`));
+    if (earned.length > 1) showToast(earned.slice(1).join(' '), { duration: 5000 });
     announce(`${result.saved ? 'Check-in saved.' : 'Check-in kept for this session. Download a backup to keep it.'} ${earned.join(' ')}`);
   });
   byId('settings-form').addEventListener('submit', (event) => {

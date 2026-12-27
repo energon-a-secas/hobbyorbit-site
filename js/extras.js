@@ -1,20 +1,41 @@
 // What the website keeps beside the journal: a compass per hobby (where you
-// left off, the next step, what blocks it). It lives under its own key so
+// left off, the next step, what blocks it) and the seasons you declare (a
+// banner, the hobbies in focus, dates; they earn double while it runs). It lives under its own key so
 // `hobbyorbit:state:v1` stays exactly the shape the iPhone app reads, and it
 // travels in a backup as an optional `extras` field that older readers ignore.
-import { requireValue, plainObject, exactFields, textField, identifier, instant, cloneData, freezeData } from './model-validation.js';
+import { requireValue, plainObject, exactFields, textField, identifier, instant, localDate, cloneData, freezeData } from './model-validation.js';
 
 export const EXTRAS_KEY = 'hobbyorbit:extras:v1';
 const EXTRAS_RECOVERY_KEY = 'hobbyorbit:extras:recovery';
 export const COMPASS_FIELDS = Object.freeze(['leftOff', 'nextStep', 'blocker']);
 export const COMPASS_MAX = 600;
 
-const empty = () => ({ schema: 1, compass: {} });
+export const SEASON_TITLE_MAX = 60;
+const SEASON_FIELDS = ['id', 'title', 'hobbyIds', 'startDate', 'endDate', 'createdAt', 'deletedAt'];
+
+const empty = () => ({ schema: 1, compass: {}, seasons: [] });
+
+function checkSeason(season) {
+  exactFields(season, SEASON_FIELDS, 'Season');
+  identifier(season.id, 'Season ID');
+  textField(season.title, 'Season name', 1, SEASON_TITLE_MAX, true);
+  requireValue(Array.isArray(season.hobbyIds) && season.hobbyIds.length >= 1 && season.hobbyIds.length <= 200,
+    'Choose at least one hobby for the season.');
+  season.hobbyIds.forEach(id => identifier(id, 'Season hobby ID'));
+  requireValue(new Set(season.hobbyIds).size === season.hobbyIds.length, 'A season lists each hobby once.');
+  localDate(season.startDate, 'Season start');
+  localDate(season.endDate, 'Season end');
+  requireValue(season.startDate <= season.endDate, 'A season ends on or after the day it starts.');
+  instant(season.createdAt, 'Season time');
+  if (season.deletedAt !== null) instant(season.deletedAt, 'Season end time');
+}
 
 export function validateExtras(value) {
   try {
     plainObject(value, 'Extras');
-    exactFields(value, ['schema', 'compass'], 'Extras');
+    // Seasons arrived after the compass, so data saved before them has no list.
+    const withSeasons = value !== null && typeof value === 'object' && Object.hasOwn(value, 'seasons');
+    exactFields(value, ['schema', 'compass', ...(withSeasons ? ['seasons'] : [])], 'Extras');
     requireValue(value.schema === 1, 'This compass data comes from a newer version. Keep the original file.');
     plainObject(value.compass, 'Compass');
     for (const [id, item] of Object.entries(value.compass)) {
@@ -25,7 +46,11 @@ export function validateExtras(value) {
       requireValue(COMPASS_FIELDS.some(name => item[name] !== ''), 'A compass entry needs some text.');
       instant(item.updatedAt, 'Compass time');
     }
-    return { ok: true, extras: cloneData(value) };
+    const seasons = withSeasons ? value.seasons : [];
+    requireValue(Array.isArray(seasons) && seasons.length <= 500, 'Seasons must be a list.');
+    seasons.forEach(checkSeason);
+    requireValue(new Set(seasons.map(season => season.id)).size === seasons.length, 'Season IDs must be unique.');
+    return { ok: true, extras: cloneData({ schema: 1, compass: value.compass, seasons }) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'The compass data could not be validated.' };
   }
@@ -65,7 +90,7 @@ export function createExtras(options = {}) {
 
   return {
     get: () => extras,
-    hasContent: () => Object.keys(extras.compass).length > 0,
+    hasContent: () => Object.keys(extras.compass).length > 0 || extras.seasons.length > 0,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** Saves one hobby's compass; three blank fields remove it. */
     setCompass(hobbyId, fields, now = new Date()) {
@@ -84,6 +109,32 @@ export function createExtras(options = {}) {
       } catch (error) {
         return { ok: false, saved: false, error: error instanceof Error ? error.message : 'The compass could not be saved.' };
       }
+    },
+    /** Declares a season. Dates are local YYYY-MM-DD, both inclusive. */
+    declareSeason(fields, now = new Date()) {
+      try {
+        requireValue(typeof globalThis.crypto?.randomUUID === 'function', 'This browser cannot create a secure ID.');
+        const season = { id: `season.${globalThis.crypto.randomUUID()}`, title: String(fields.title ?? '').trim(),
+          hobbyIds: [...(fields.hobbyIds ?? [])], startDate: fields.startDate, endDate: fields.endDate,
+          createdAt: now.toISOString(), deletedAt: null };
+        requireValue(season.title !== '', 'Give the season a name.');
+        requireValue(season.title.length <= SEASON_TITLE_MAX, `Keep the name under ${SEASON_TITLE_MAX} characters.`);
+        requireValue(Boolean(season.startDate) && Boolean(season.endDate), 'Choose the day it starts and the day it ends.');
+        checkSeason(season);
+        const next = cloneData(extras);
+        next.seasons.push(season);
+        return commit(next);
+      } catch (error) {
+        return { ok: false, saved: false, error: error instanceof Error ? error.message : 'The season could not be saved.' };
+      }
+    },
+    /** Takes a banner down. Days already recorded inside it keep what they earned. */
+    endSeason(id, now = new Date()) {
+      const next = cloneData(extras);
+      const season = next.seasons.find(item => item.id === id && item.deletedAt === null);
+      if (!season) return { ok: false, saved: false, error: 'That season is no longer running.' };
+      season.deletedAt = now.toISOString();
+      return commit(next);
     },
     /** Replaces everything with a validated value, as an import does. */
     replace(value) {

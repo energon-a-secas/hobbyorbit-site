@@ -8,7 +8,9 @@
 //   days), full at 7, spent on the next hobby-day. Absence is never punished.
 // - Rest earns XP once per rest-day: resting is a valid state.
 // - Removing an entry never raises a total.
-// The app adds seasons and sightings, which the website does not record, so a
+// - Seasons the person declares give their hobbies x2 while they run. The
+//   combined multiplier is capped at x3.
+// The app adds sightings and ratings, which the website does not record, so a
 // journal moved to the phone can only show the same or more.
 
 export const RULES = Object.freeze({ baseXP: 10, noteXP: 2, restXP: 6, restedFullDays: 7, multiplierCap: 3 });
@@ -163,6 +165,8 @@ const TITLES = [
   // Progress is hidden where showing a count would invite logging.
   { id: 'honest-weather', name: 'Honest Weather', detail: 'Every one of the six moods recorded at least once.', hidden: true,
     check: c => distinct(6, c.checkins, e => e.mood) },
+  { id: 'season-keeper', name: 'Season Keeper', detail: 'Ten hobby-days inside seasons you declared.',
+    check: c => distinct(10, c.checkins, e => (e.hobby && c.seasonFor(e.hobby.id, e.localDate, e.at) ? `${e.hobby.id}|${e.localDate}` : null)) },
   { id: 'four-seasons', name: 'Four Seasons', detail: 'Check-ins in four different seasons of the year.',
     check: c => distinct(4, c.checkins, e => chapterKey(e.localDate)) },
   { id: 'polymath', name: 'Polymath', detail: 'Three hobbies at Moon rank (level 5) or beyond.',
@@ -180,10 +184,23 @@ const TITLES = [
 
 /**
  * Replays the journal and computes every number the Progress view shows.
- * `compass` is the map kept beside the journal (js/extras.js).
+ * `extras` is what is kept beside the journal (js/extras.js): compass and seasons.
  */
-export function evaluate(state, compass = {}, now = new Date()) {
+export function evaluate(state, extras = {}, now = new Date()) {
+  const compass = extras.compass ?? {};
+  const seasons = extras.seasons ?? [];
   const limit = now.getTime();
+  // A season on "Music" includes "Guitar": a hobby is in season through its ancestors too.
+  const parents = new Map();
+  for (const node of Object.values(state.nodes)) node.children.forEach(child => parents.set(child, node.id));
+  const lineage = (id) => { const ids = new Set(); for (let at = id; at !== undefined; at = parents.get(at)) ids.add(at); return ids; };
+  // A banner taken down still counts for days recorded while it was up, so past XP never changes.
+  const seasonFor = (hobbyId, localDate, recordedAt = null) => {
+    const ids = lineage(hobbyId);
+    return seasons.find(season => season.startDate <= localDate && localDate <= season.endDate
+      && season.hobbyIds.some(id => ids.has(id))
+      && (season.deletedAt === null || (recordedAt !== null && Date.parse(recordedAt) < Date.parse(season.deletedAt)))) ?? null;
+  };
   const checkins = state.journal.filter(entry => entry.kind === 'checkin' && Date.parse(entry.at) <= limit);
   const todayDate = localDateOf(now);
   const today = dayNumber(todayDate);
@@ -215,10 +232,11 @@ export function evaluate(state, compass = {}, now = new Date()) {
     } else {
       const previous = record.days.at(-1);
       const rested = previous === undefined ? 0 : restedCharge(day - previous + restBetween(previous, day));
-      const base = Math.round(RULES.baseXP * Math.min(RULES.multiplierCap, 1 + rested));
+      const season = seasonFor(id, entry.localDate, entry.at);
+      const base = Math.round(RULES.baseXP * Math.min(RULES.multiplierCap, 1 + rested + (season ? 1 : 0)));
       const extras = noted ? RULES.noteXP : 0;
       dayNotes.set(key, noted);
-      award = { entryId: entry.id, hobbyId: id, base, extras, rested: 1 + rested, total: base + extras };
+      award = { entryId: entry.id, hobbyId: id, base, extras, rested: 1 + rested, season: season?.title ?? null, total: base + extras };
       record.days.push(day);
     }
     awards.set(entry.id, award);
@@ -256,18 +274,25 @@ export function evaluate(state, compass = {}, now = new Date()) {
       xp, level: level.level, into: level.into, span: level.span, rank: rankFor(level.level),
       checkins: record?.checkins ?? 0, days: record?.days.length ?? 0, firstAt: record?.firstAt ?? null,
       lastAt: record?.lastAt ?? null, daysAway, charge, checkedInToday, stars,
-      nextMultiplier: checkedInToday ? 1 : Math.min(RULES.multiplierCap, 1 + charge) });
+      inSeason: seasonFor(id, todayDate)?.title ?? null,
+      nextMultiplier: checkedInToday ? 1 : Math.min(RULES.multiplierCap, 1 + charge + (seasonFor(id, todayDate) ? 1 : 0)) });
   }
 
   const profile = levelFor(profileXP, profileCurve);
-  const context = { checkins, returns, hobbies, compass };
+  const context = { checkins, returns, hobbies, compass, seasonFor };
   const titles = TITLES.map((rule) => {
     const { count, goal, at } = rule.check(context);
     return { id: rule.id, name: rule.name, detail: rule.detail, unlockedAt: at,
       progress: at ? 1 : Math.min(0.99, count / Math.max(1, goal)),
       progressText: rule.hidden || goal <= 1 || at ? null : `${Math.min(count, goal)} of ${goal}` };
   });
-  return { profileXP, level: profile.level, into: profile.into, span: profile.span, hobbies, awards, titles, returns,
+  const label = (id) => (Object.hasOwn(state.nodes, id) ? state.nodes[id].label : null);
+  const describe = (season) => ({ ...season, hobbies: season.hobbyIds.map(label).filter(Boolean),
+    daysLeft: dayNumber(season.endDate) - today, startsIn: dayNumber(season.startDate) - today });
+  const open = seasons.filter(season => season.deletedAt === null && season.endDate >= todayDate).map(describe);
+  return { activeSeasons: open.filter(season => season.startsIn <= 0), comingSeasons: open.filter(season => season.startsIn > 0),
+    pastSeasons: seasons.filter(season => season.deletedAt !== null || season.endDate < todayDate).length,
+    profileXP, level: profile.level, into: profile.into, span: profile.span, hobbies, awards, titles, returns,
     restDays: restDates.length, hobbiesTried: byHobby.size, checkins: checkins.length, today: todayDate };
 }
 
@@ -276,7 +301,10 @@ export function describeAward(award) {
   if (!award || award.total === 0) return 'No XP: this day was already counted.';
   const parts = [];
   if (award.hobbyId === null) parts.push('a day of rest');
-  else if (award.base > 0) parts.push(award.rested > 1 ? `a new day with it, rested ×${Number(award.rested.toFixed(1))}` : 'a new day with it');
+  else if (award.base > 0) {
+    parts.push(award.rested > 1 ? `a new day with it, rested ×${Number(award.rested.toFixed(1))}` : 'a new day with it');
+    if (award.season) parts.push(`in season ×2 (${award.season})`);
+  }
   if (award.extras > 0) parts.push(award.base > 0 ? 'a note' : 'the first note of the day');
   return `+${award.total} XP: ${parts.join(', ')}.`;
 }
