@@ -4,6 +4,7 @@ import { openCatalog, openEditor, openShare, openImport, openLock, confirmAction
 import { openCompass } from './dialogs-compass.js';
 import { openSeason } from './dialogs-season.js';
 import { openHobby } from './dialogs-hobby.js';
+import { openOrbitCard } from './share-card.js';
 import { showToast } from './neorgon-dom.js';
 import { describeAward } from './progress.js';
 import { journalCsv } from './cycles.js';
@@ -49,6 +50,7 @@ export function bindEvents(ctx) {
     'open-view': (target) => { ctx.setView(target.dataset.id, true); byId('main').scrollIntoView({ behavior: 'instant', block: 'start' }); },
     compass: (target) => openCompass(ctx, target.dataset.id),
     season: () => openSeason(ctx),
+    'orbit-card': () => openOrbitCard(ctx),
     hobby: (target) => openHobby(ctx, target.dataset.id),
     'end-season'(target) {
       confirmAction({ title: 'Take this banner down?', description: 'The season ends now. Days already recorded inside it keep the double XP they earned; later check-ins earn the usual amount.', label: 'Take it down',
