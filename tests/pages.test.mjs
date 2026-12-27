@@ -45,6 +45,11 @@ test('each About page names both languages and links to the other', () => {
  * What it cannot know (limits, not rules): a lowercase English word said /ai/
  * ("y ice") is flagged; a capital "Y" or "O" opening a sentence is not looked
  * at; numbers are caught only as digits that read "ocho..." or "once".
+ * Also not seen: a word behind punctuation ("y «Italia»", "y (incluso)"),
+ * single-quoted attributes, and HTML entities. Elements are joined by a space,
+ * so a "y" ending one element before an i-word opening the next is flagged,
+ * and a comment holding ">" leaks into the prose. "title" also matches
+ * "data-title", and "content" takes in every meta tag, not only descriptions.
  */
 function conjunctionSlips(html) {
   const spoken = [...html.matchAll(/\b(?:content|aria-label|title|alt)="([^"]*)"/g)].map(match => match[1]).join(' . ');
@@ -97,7 +102,10 @@ test('the Spanish page reads as Spanish', () => {
 });
 
 /** This site's pages that exist only in English, as the Spanish page links to them. The wheel itself
- *  ("../") is not here: the page says in a sentence that the app is in English. Other sites are out of scope. */
+ *  ("../") is not here: the page says in a sentence that the app is in English. Other sites are out of scope.
+ *  The list is kept by hand: the checks do not open a target to read its language. They see only
+ *  double-quoted, relative addresses, so the same page linked as "/kurukuru/" or by its full
+ *  address goes unexamined. */
 const ENGLISH_PAGES = /^\.\.\/(?:about|kurukuru)\//;
 
 /** Links to this site's English pages that lack hreflang="en". */
@@ -106,7 +114,9 @@ function unmarkedEnglishLinks(html) {
     .filter(tag => ENGLISH_PAGES.test(tag.match(/href="([^"]*)"/)?.[1] ?? '') && !/hreflang="en"/.test(tag));
 }
 
-/** Links marked hreflang="en" that never tell the reader, in words, that the page is in English. */
+/** Links marked hreflang="en" that never tell the reader, in words, that the page is in English.
+ *  It looks for the phrase, not its meaning: "no está en inglés" would count as the notice, and a
+ *  link whose own text is marked lang="en" is taken to speak for itself whatever it says. */
 function unannouncedEnglishLinks(html) {
   return [...html.matchAll(/<a\b([^>]*)>(.*?)<\/a>(?=(.{0,24}))/gs)]
     .filter(([, attrs]) => /hreflang="en"/.test(attrs))
@@ -134,7 +144,10 @@ test('the English-link checks catch what they claim to', () => {
 test('a link from the Spanish page to one of this site\'s English pages is marked and says so', () => {
   assert.deepEqual(unmarkedEnglishLinks(es), []);
   assert.deepEqual(unannouncedEnglishLinks(es), []);
-  assert.ok(count(es, /hreflang="en"/g) >= 5, 'the Kurukuru links, the privacy link and the language switch');
+  // Anchors only: the <link rel="alternate" hreflang="en"> in the head is not a link a reader follows.
+  const marked = (html) => count(html, /<a\b[^>]*\bhreflang="en"/g);
+  assert.equal(marked('<link rel="alternate" hreflang="en" href="x"><a href="../about/" hreflang="en" lang="en">English</a>'), 1);
+  assert.equal(marked(es), 5, 'three Kurukuru links, the privacy link and the language switch');
   // A label that replaces the visible text still starts with it.
   for (const [, label, text] of es.matchAll(/<a\b[^>]*aria-label="([^"]+)"[^>]*>([^<]+)<\/a>/g)) assert.ok(label.startsWith(text), `${label} / ${text}`);
   assert.doesNotMatch(es, /aria-label="[^"]*\b(?:home|pages)\b/i, 'labels on the Spanish page are in Spanish');
