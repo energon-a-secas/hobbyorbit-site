@@ -157,3 +157,8 @@ input[type="date"] { color-scheme: dark; }
   .app-tabs { gap: var(--space-1); }
   .app-tabs button { font-size: var(--text-xs); }
 }
+
+/* Time and energy: what a hobby asks, and what you have for a spin. */
+.spin-fit { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.spin-fit .field { flex: 1 1 9rem; max-width: 14rem; }
+.hobby-block .spin-fit { margin-top: 0; align-self: stretch; }

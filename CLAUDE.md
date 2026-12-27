@@ -34,6 +34,9 @@ the user reloads; they must never clear personal data.
   (`js/share-card.js`, `js/year-card.js`).
 - `js/extras.js` owns the compass (where you left off, next step, blocker) and
   declared seasons (double XP for their hobbies while they run) under its own key, `hobbyorbit:extras:v1`, and in a backup's optional `extras` field.
+  It also keeps what each hobby asks for (time, energy), read by `js/fit.js` to
+  narrow a spin. An optional field there is written only when it holds
+  something: a copy of the site from before it would set the whole key aside.
 - `js/pwa.js`, `sw.js`, `offline-assets.js` own installation and offline access.
   The service worker answers only the app's own page from its cache; any other
   page on the origin goes to the network. A returning visitor's older worker,

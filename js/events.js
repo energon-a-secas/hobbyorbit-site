@@ -31,7 +31,7 @@ export function bindEvents(ctx) {
       if (ui.spinning) return;
       const spinId = ++ui.spinId;
       ui.spinning = true; ctx.refresh();
-      try { await ctx.wheel.spin(); }
+      try { await ctx.wheel.spin(ctx.spinPool().ids); }
       catch { announce('The spin could not finish. Try again.', true); }
       finally { if (ui.spinId === spinId) { ui.spinning = false; ctx.refresh(); } }
     },
@@ -142,6 +142,13 @@ export function bindEvents(ctx) {
     try { openImport(ctx, await file.text()); }
     catch (error) { showError('import-error', error.message); }
   });
+  for (const key of ['time', 'energy']) {
+    byId(`have-${key}`).addEventListener('change', (event) => {
+      ui.have = { ...ui.have, [key]: event.target.value };
+      ctx.refresh();
+      announce(byId('spin-scope').textContent);
+    });
+  }
   byId('journal-search').addEventListener('input', debounce((event) => { ui.journalText = event.target.value; ctx.refresh(); }, 150));
   byId('journal-hobby').addEventListener('change', (event) => { ui.journalHobby = event.target.value; ctx.refresh(); });
   // Home screen shortcuts (site.webmanifest) open the app on one task.

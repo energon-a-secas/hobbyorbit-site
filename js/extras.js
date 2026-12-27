@@ -1,6 +1,7 @@
 // What the website keeps beside the journal: a compass per hobby (where you
 // left off, the next step, what blocks it) and the seasons you declare (a
-// banner, the hobbies in focus, dates; they earn double while it runs). It lives under its own key so
+// banner, the hobbies in focus, dates; they earn double while it runs), and the
+// time and energy each hobby asks for. It lives under its own key so
 // `hobbyorbit:state:v1` stays exactly the shape the iPhone app reads, and it
 // travels in a backup as an optional `extras` field that older readers ignore.
 import { requireValue, plainObject, exactFields, textField, identifier, instant, localDate, cloneData, freezeData } from './model-validation.js';
@@ -9,6 +10,9 @@ export const EXTRAS_KEY = 'hobbyorbit:extras:v1';
 const EXTRAS_RECOVERY_KEY = 'hobbyorbit:extras:recovery';
 export const COMPASS_FIELDS = Object.freeze(['leftOff', 'nextStep', 'blocker']);
 export const COMPASS_MAX = 600;
+
+export const FIT_TIME = Object.freeze(['', 'short', 'medium', 'long']);
+export const FIT_ENERGY = Object.freeze(['', 'low', 'medium', 'high']);
 
 export const SEASON_TITLE_MAX = 60;
 const SEASON_FIELDS = ['id', 'title', 'hobbyIds', 'startDate', 'endDate', 'createdAt', 'deletedAt'];
@@ -35,7 +39,10 @@ export function validateExtras(value) {
     plainObject(value, 'Extras');
     // Seasons arrived after the compass, so data saved before them has no list.
     const withSeasons = value !== null && typeof value === 'object' && Object.hasOwn(value, 'seasons');
-    exactFields(value, ['schema', 'compass', ...(withSeasons ? ['seasons'] : [])], 'Extras');
+    // Fit marks arrived last. The field is written only when it has something in
+    // it, so data without marks stays readable by a copy of the site from before them.
+    const withFit = value !== null && typeof value === 'object' && Object.hasOwn(value, 'fit');
+    exactFields(value, ['schema', 'compass', ...(withSeasons ? ['seasons'] : []), ...(withFit ? ['fit'] : [])], 'Extras');
     requireValue(value.schema === 1, 'This compass data comes from a newer version. Keep the original file.');
     plainObject(value.compass, 'Compass');
     for (const [id, item] of Object.entries(value.compass)) {
@@ -50,7 +57,19 @@ export function validateExtras(value) {
     requireValue(Array.isArray(seasons) && seasons.length <= 500, 'Seasons must be a list.');
     seasons.forEach(checkSeason);
     requireValue(new Set(seasons.map(season => season.id)).size === seasons.length, 'Season IDs must be unique.');
-    return { ok: true, extras: cloneData({ schema: 1, compass: value.compass, seasons }) };
+    if (withFit) {
+      plainObject(value.fit, 'Fit marks');
+      for (const [id, mark] of Object.entries(value.fit)) {
+        identifier(id, 'Fit hobby ID');
+        plainObject(mark, 'Fit mark');
+        exactFields(mark, ['time', 'energy', 'updatedAt'], 'Fit mark');
+        requireValue(FIT_TIME.includes(mark.time) && FIT_ENERGY.includes(mark.energy), 'A fit mark has a time and an energy the site knows.');
+        requireValue(mark.time !== '' || mark.energy !== '', 'A fit mark needs a time or an energy.');
+        instant(mark.updatedAt, 'Fit time');
+      }
+    }
+    const fit = withFit && Object.keys(value.fit).length ? { fit: value.fit } : {};
+    return { ok: true, extras: cloneData({ schema: 1, compass: value.compass, seasons, ...fit }) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'The compass data could not be validated.' };
   }
@@ -90,7 +109,7 @@ export function createExtras(options = {}) {
 
   return {
     get: () => extras,
-    hasContent: () => Object.keys(extras.compass).length > 0 || extras.seasons.length > 0,
+    hasContent: () => Object.keys(extras.compass).length > 0 || extras.seasons.length > 0 || Object.keys(extras.fit ?? {}).length > 0,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** Saves one hobby's compass; three blank fields remove it. */
     setCompass(hobbyId, fields, now = new Date()) {
@@ -108,6 +127,21 @@ export function createExtras(options = {}) {
         return commit(next);
       } catch (error) {
         return { ok: false, saved: false, error: error instanceof Error ? error.message : 'The compass could not be saved.' };
+      }
+    },
+    /** Marks the least time and energy a hobby asks for; two blanks remove the mark. */
+    setFit(hobbyId, fields, now = new Date()) {
+      try {
+        identifier(hobbyId, 'Hobby ID');
+        requireValue(FIT_TIME.includes(fields.time) && FIT_ENERGY.includes(fields.energy), 'Choose a time and an energy from the list.');
+        const next = cloneData(extras);
+        const fit = { ...(next.fit ?? {}) };
+        if (fields.time === '' && fields.energy === '') delete fit[hobbyId];
+        else fit[hobbyId] = { time: fields.time, energy: fields.energy, updatedAt: now.toISOString() };
+        if (Object.keys(fit).length) next.fit = fit; else delete next.fit;
+        return commit(next);
+      } catch (error) {
+        return { ok: false, saved: false, error: error instanceof Error ? error.message : 'The mark could not be saved.' };
       }
     },
     /** Declares a season. Dates are local YYYY-MM-DD, both inclusive. */

@@ -4,6 +4,7 @@ import { prefersReducedMotion } from './neorgon-dom.js';
 import { byId, el, button, option, iconBadge, announce, showError } from './ui-dom.js';
 import { evaluate, localDateOf } from './progress.js';
 import { buildCycles } from './cycles.js';
+import { spinPool, describeFit } from './fit.js';
 import { renderToday, renderProgress } from './ui-progress.js';
 import { renderCurrent, renderManager, renderJournal, renderPatterns, renderStorage, renderBreadcrumb } from './ui-views.js';
 
@@ -40,7 +41,7 @@ function updateHobbyOptions(state, keepSelection = true) {
 }
 
 export function createInterface(catalog, store, extras) {
-  const ui = { view: 'wheel', focusId: null, selectedId: null, landedId: null, spinning: false, spinId: 0, journalText: '', journalHobby: '' };
+  const ui = { view: 'wheel', focusId: null, selectedId: null, landedId: null, spinning: false, spinId: 0, journalText: '', journalHobby: '', have: { time: '', energy: '' } };
   let treeSignature = ''; let wheelSignature = ''; let optionsSignature = '';
   let preferencesSignature = '';
   let renderedJournal = null; let renderedPatterns = null; let renderedProgress = null; let renderedToday = null;
@@ -96,6 +97,8 @@ export function createInterface(catalog, store, extras) {
         else if (!node.children.length) facts.push('Not recorded yet');
         if (hobby.inSeason) facts.push('in season ×2');
         if (hobby.charge > 0) facts.push(`rested ×${Number((1 + hobby.charge).toFixed(1))}`);
+        const asks = describeFit(extras.get().fit?.[node.id]);
+        if (asks) facts.push(`asks: ${asks.toLowerCase()}`);
         if (facts.length) copy.append(el('p', 'suggestion-facts', facts.join(' · ')));
         const kept = Object.hasOwn(compass, node.id) ? compass[node.id] : null;
         if (kept?.nextStep || kept?.leftOff) copy.append(el('p', 'suggestion-next', kept.nextStep ? `Next: ${kept.nextStep}` : `Left off: ${kept.leftOff}`));
@@ -136,6 +139,7 @@ export function createInterface(catalog, store, extras) {
     byId('custom-trigger-field').hidden = true; showError('checkin-error');
     byId('hemisphere').value = state.settings.hemisphere; byId('motion').value = state.settings.motion;
   };
+  ctx.spinPool = () => spinPool(store.getState(), extras.get().fit ?? {}, ui.focusId, ui.have);
   ctx.refresh = () => {
     const state = store.getState();
     if (ui.focusId && !state.nodes[ui.focusId]) ui.focusId = null;
@@ -155,9 +159,13 @@ export function createInterface(catalog, store, extras) {
     byId('starter-label').hidden = !state.starter;
     const focus = state.nodes[ui.focusId]; const count = focus ? focus.children.length : state.rootIds.length;
     byId('wheel-context').textContent = focus ? `Exploring ${focus.label}` : state.starter ? 'Six starting points. Make them yours.' : `${state.rootIds.length} ${state.rootIds.length === 1 ? 'category' : 'categories'}, arranged your way.`;
-    byId('spin-button').disabled = ui.spinning || !count;
+    const pool = ctx.spinPool();
+    byId('spin-button').disabled = ui.spinning || !pool.ids.length;
     byId('spin-button').textContent = ui.spinning ? 'Finding a possibility…' : focus ? `Spin inside ${focus.label}` : 'Spin the wheel';
-    byId('spin-scope').textContent = count ? `Equal chance for each of ${count} ${count === 1 ? 'slice' : 'slices'}. No obligation.` : 'Add a hobby here to give it a spin.';
+    byId('spin-scope').textContent = !count ? 'Add a hobby here to give it a spin.'
+      : !pool.filtering ? `Equal chance for each of ${count} ${count === 1 ? 'slice' : 'slices'}. No obligation.`
+        : !pool.ids.length ? 'Nothing here is marked as fitting that. Loosen one, or open a hobby and mark what it asks.'
+          : `Equal chance for the ${pool.ids.length} of ${count} that can fit.${pool.maybe ? ` ${pool.maybe} not marked yet ${pool.maybe === 1 ? 'counts' : 'count'} as a maybe.` : ''}`;
     const preferences = JSON.stringify(state.settings);
     if (preferences !== preferencesSignature) {
       byId('hemisphere').value = state.settings.hemisphere; byId('motion').value = state.settings.motion;
