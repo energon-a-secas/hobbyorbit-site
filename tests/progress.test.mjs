@@ -5,6 +5,7 @@ import { createInitialState, applyAction } from '../js/model.js';
 import { createStore } from '../js/state.js';
 import { evaluate, levelFor, hobbyCurve, profileCurve, restedCharge, dayNumber, rankFor, describeAward } from '../js/progress.js';
 import { buildCycles, weekdayOf, journalCsv } from '../js/cycles.js';
+import { parseHobbyList, PASTE_MAX } from '../js/paste.js';
 import { fits, spinPool, describeFit } from '../js/fit.js';
 import { buildYear, journalYears } from '../js/year.js';
 import { createExtras, validateExtras, EXTRAS_KEY } from '../js/extras.js';
@@ -312,4 +313,21 @@ test('fit marks are saved beside the journal and leave no trace when cleared', (
   extras.setFit('music.synths', { time: '', energy: '' });
   assert.ok(!Object.hasOwn(JSON.parse(storage.map.get(EXTRAS_KEY)), 'fit'), 'data without marks stays readable by an older copy of the site');
   assert.equal(validateExtras({ schema: 1, compass: {}, seasons: [], fit: { 'music.synths': { time: '', energy: '', updatedAt: '2026-12-27T12:00:00.000Z' } } }).ok, false);
+});
+
+test('a pasted list becomes hobby names', () => {
+  const list = parseHobbyList('- Watercolor\n2. Bouldering\n[x] Sourdough, chess;  Bird   watching\n\n* watercolor\n• Synths', ['Chess']);
+  assert.deepEqual(list.names, ['Watercolor', 'Bouldering', 'Sourdough', 'Bird watching', 'Synths']);
+  assert.equal(list.duplicates, 2, 'one already on the wheel, one repeated');
+  const many = parseHobbyList(Array.from({ length: 50 }, (_, i) => `Hobby ${i}`).join('\n'));
+  assert.equal(many.names.length, PASTE_MAX);
+  assert.equal(many.dropped, 10);
+  const long = parseHobbyList('x'.repeat(200));
+  assert.equal(long.names[0].length, 80);
+  assert.equal(long.shortened, 1);
+  assert.deepEqual(parseHobbyList('  \n ,, ').names, []);
+  // Every name passes the model as a custom hobby.
+  let state = createInitialState(catalog);
+  for (const label of list.names) state = applyAction(state, { type: 'addCustom', parentId: null, label, icon: 'hobby', color: '#fca5a5' }, catalog, at('2026-12-27'));
+  assert.equal(state.rootIds.length, createInitialState(catalog).rootIds.length + 5);
 });
