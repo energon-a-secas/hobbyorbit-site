@@ -1,6 +1,11 @@
 import { downloadText } from './neorgon-dom.js';
 import { byId, announce, showError } from './ui-dom.js';
 import { openCatalog, openEditor, openShare, openImport, openLock, confirmAction } from './dialogs.js';
+import { openCompass } from './dialogs-compass.js';
+import { describeAward } from './progress.js';
+import { journalCsv } from './cycles.js';
+import { debounce } from './neorgon-dom.js';
+import { moodLabel } from './ui-dom.js';
 
 export function bindEvents(ctx) {
   const { ui, store } = ctx;
@@ -32,6 +37,15 @@ export function bindEvents(ctx) {
     },
     'go-checkin': goCheckin,
     'toggle-lock': () => openLock(ctx),
+    'open-view': (target) => { ctx.setView(target.dataset.id, true); byId('main').scrollIntoView({ behavior: 'instant', block: 'start' }); },
+    compass: (target) => openCompass(ctx, target.dataset.id),
+    'clear-journal-filter'() { ui.journalText = ''; ui.journalHobby = ''; byId('journal-search').value = ''; ctx.refresh(); byId('journal-search').focus(); },
+    'export-csv'() {
+      const state = store.getState();
+      if (!state.journal.length) { announce('Your journal is empty, so there is nothing to put in a CSV yet.'); return; }
+      downloadText(journalCsv(state, moodLabel), `hobby-orbit-journal-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+      announce('Your journal CSV is ready. It includes your private notes.');
+    },
     share: () => openShare(ctx),
     export() { downloadText(store.exportBackup(), `hobby-orbit-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json'); announce('Your backup download is ready. It includes your private notes.'); },
     recovery(target) {
@@ -81,10 +95,17 @@ export function bindEvents(ctx) {
     event.preventDefault();
     const data = new FormData(checkinForm); const hobby = data.get('hobby');
     if (!hobby) { showError('checkin-error', 'Choose a hobby or taking a rest for this check-in.'); return; }
+    const before = ctx.insight().game;
     const result = ctx.dispatch({ type: 'checkin', nodeId: hobby === '__rest__' ? null : hobby, mood: data.get('mood'), trigger: data.get('trigger') === '__custom__' ? data.get('customTrigger').trim() : data.get('trigger'), note: data.get('note') });
     if (!result.ok) { showError('checkin-error', result.error); return; }
     ctx.resetDraft();
-    announce(result.saved ? 'Check-in saved. A little record of right now.' : 'Check-in kept for this session. Download a backup to keep it.');
+    // Say what the check-in earned, so the number on Progress is never a surprise.
+    const after = ctx.insight().game;
+    const earned = [describeAward(after.awards.get(store.getState().journal.at(-1).id))];
+    if (after.level > before.level) earned.push(`You reached level ${after.level}.`);
+    const wasEarned = new Set(before.titles.filter(title => title.unlockedAt).map(title => title.id));
+    after.titles.filter(title => title.unlockedAt && !wasEarned.has(title.id)).forEach(title => earned.push(`New title: ${title.name}.`));
+    announce(`${result.saved ? 'Check-in saved.' : 'Check-in kept for this session. Download a backup to keep it.'} ${earned.join(' ')}`);
   });
   byId('settings-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -97,6 +118,13 @@ export function bindEvents(ctx) {
     try { openImport(ctx, await file.text()); }
     catch (error) { showError('import-error', error.message); }
   });
+  byId('journal-search').addEventListener('input', debounce((event) => { ui.journalText = event.target.value; ctx.refresh(); }, 150));
+  byId('journal-hobby').addEventListener('change', (event) => { ui.journalHobby = event.target.value; ctx.refresh(); });
+  // Home screen shortcuts (site.webmanifest) open the app on one task.
+  const query = new URLSearchParams(window.location.search);
+  if (query.get('do') === 'checkin') goCheckin();
+  else if (query.get('do') === 'spin') handlers.spin();
+  else if (query.has('view')) ctx.setView(query.get('view'));
   let draggedId = null;
   const list = byId('manager-list');
   list.addEventListener('dragstart', (event) => {

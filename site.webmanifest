@@ -19,5 +19,31 @@
   ],
   "theme_color": "#040714",
   "background_color": "#040714",
-  "display": "standalone"
+  "display": "standalone",
+  "shortcuts": [
+    {
+      "name": "Check in",
+      "short_name": "Check in",
+      "description": "Record what you are with right now",
+      "url": "./?do=checkin"
+    },
+    {
+      "name": "Spin the wheel",
+      "short_name": "Spin",
+      "description": "Ask the wheel for a possibility",
+      "url": "./?do=spin"
+    },
+    {
+      "name": "Progress",
+      "short_name": "Progress",
+      "description": "Levels, titles and rested glow",
+      "url": "./?view=progress"
+    },
+    {
+      "name": "Journal",
+      "short_name": "Journal",
+      "description": "The path you actually took",
+      "url": "./?view=journal"
+    }
+  ]
 }

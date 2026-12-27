@@ -1,5 +1,6 @@
 import { getNodePath, summarize } from './model.js';
-import { byId, el, button, iconBadge, dateLabel, moodLabel, emptyState } from './ui-dom.js';
+import { byId, el, button, option, iconBadge, dateLabel, moodLabel, emptyState } from './ui-dom.js';
+import { renderCycles } from './ui-cycles.js';
 
 export function renderCurrent(state) {
   const region = byId('current-state');
@@ -62,16 +63,47 @@ export function renderManager(state, ui) {
   });
 }
 
-export function renderJournal(state) {
+function journalFilter(state, ui) {
+  const select = byId('journal-hobby');
+  const seen = new Map();
+  let rest = false;
+  for (const entry of state.journal) {
+    if (entry.hobby) seen.set(entry.hobby.id, entry.hobby.label); else rest = true;
+  }
+  select.replaceChildren(option('Everything', ''));
+  if (rest) select.append(option('Rest', '__rest__'));
+  [...seen].sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, label]) => select.append(option(label, id)));
+  if (![...select.options].some(item => item.value === ui.journalHobby)) ui.journalHobby = '';
+  select.value = ui.journalHobby;
+  const words = ui.journalText.trim().toLowerCase();
+  return (entry) => {
+    if (ui.journalHobby && (entry.hobby?.id ?? '__rest__') !== ui.journalHobby) return false;
+    if (!words) return true;
+    return [entry.hobby?.label ?? 'Rest', entry.note, entry.trigger, moodLabel(entry.mood)].some(text => text.toLowerCase().includes(words));
+  };
+}
+
+export function renderJournal(state, ui) {
   byId('journal-count').textContent = String(state.journal.length);
   const region = byId('journal-list');
   region.replaceChildren();
+  byId('journal-tools').hidden = state.journal.length === 0;
+  byId('journal-filter-count').textContent = '';
   if (!state.journal.length) {
     region.append(emptyState('A blank page is a good start.', 'Your first check-in will appear here. Record a hobby, a feeling, or a moment of rest whenever you want.', button('Make a check-in', 'go-checkin', 'btn btn--primary')));
     return;
   }
   const list = el('ol', 'journal-list');
-  [...state.journal].reverse().forEach((entry) => {
+  const matches = journalFilter(state, ui);
+  const shown = state.journal.filter(matches);
+  if (shown.length !== state.journal.length) {
+    byId('journal-filter-count').textContent = `Showing ${shown.length} of ${state.journal.length} entries.`;
+  }
+  if (!shown.length) {
+    region.append(emptyState('Nothing matches.', 'No entry has those words or that hobby. Your journal is still all here.', button('Show everything', 'clear-journal-filter', 'btn btn--secondary')));
+    return;
+  }
+  shown.reverse().forEach((entry) => {
     const item = el('li', 'journal-entry');
     const content = el('div', 'journal-body');
     const heading = el('div', 'journal-heading');
@@ -109,7 +141,7 @@ function observations(title, values, empty, formatter = (value) => value.label) 
   return region;
 }
 
-export function renderPatterns(state) {
+export function renderPatterns(state, cycles) {
   const data = summarize(state);
   const region = byId('patterns-content');
   region.replaceChildren();
@@ -135,7 +167,7 @@ export function renderPatterns(state) {
     observations('Changes you recorded', data.transitions, 'A second different hobby or rest will begin this list.', (item) => `${item.from} → ${item.to}`),
     observations(`Seasons · ${state.settings.hemisphere === 'south' ? 'Southern' : 'Northern'} hemisphere`, data.seasons, 'No seasonal records yet.'),
   );
-  region.append(count, sequence, grid, el('p', 'patterns-footnote muted', 'Counts describe what you recorded, not why it happened or what comes next. Trigger counts include lock and unlock notes. Seasons follow the local date recorded with each check-in.'));
+  region.append(count, renderCycles(cycles), sequence, grid, el('p', 'patterns-footnote muted', 'Counts describe what you recorded, not why it happened or what comes next. Trigger counts include lock and unlock notes. Seasons follow the local date recorded with each check-in.'));
 }
 
 export function renderStorage(store) {

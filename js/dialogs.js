@@ -4,7 +4,7 @@ import { validateState, TRIGGERS } from './model.js';
 import { copyText, downloadText } from './neorgon-dom.js';
 import { el, button, option, field, iconBadge, moodLabel, announce } from './ui-dom.js';
 
-function dialogShell(title, wide = false) {
+export function dialogShell(title, wide = false) {
   const opener = document.activeElement;
   const dialog = el('dialog', `dialog${wide ? ' dialog--wide' : ''}`);
   const header = el('div', 'dialog-header');

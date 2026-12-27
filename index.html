@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/styles/base.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/wheel.css">
+  <link rel="stylesheet" href="css/progress.css">
   <!-- template:styles -->
   <!-- /template:styles -->
   <!-- Neorgon Header Kit (vendored; ?header=live swaps CSS to CDN). Keep after style.css, the kit owns the header. -->
@@ -140,6 +141,7 @@
             <button type="button" id="tab-wheel" role="tab" aria-selected="true" aria-controls="panel-wheel" data-view="wheel">Wheel</button>
             <button type="button" id="tab-journal" role="tab" aria-selected="false" aria-controls="panel-journal" tabindex="-1" data-view="journal">Journal <span id="journal-count" class="nav-count">0</span></button>
             <button type="button" id="tab-patterns" role="tab" aria-selected="false" aria-controls="panel-patterns" tabindex="-1" data-view="patterns">Patterns</button>
+            <button type="button" id="tab-progress" role="tab" aria-selected="false" aria-controls="panel-progress" tabindex="-1" data-view="progress">Progress</button>
             <button type="button" id="tab-settings" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1" data-view="settings">Settings</button>
           </div>
           <span id="save-indicator" class="save-indicator">On this device</span>
@@ -148,6 +150,7 @@
         <p id="app-status" class="app-status" role="status" aria-live="polite" aria-atomic="true"></p>
         <section id="panel-wheel" role="tabpanel" aria-labelledby="tab-wheel">
           <div class="current-jump"><div><p class="eyebrow">Right now</p><strong id="current-jump-label">No hobby recorded yet</strong><p id="current-jump-feeling" class="muted"></p></div><button type="button" class="btn btn--secondary" data-action="go-checkin">Check in</button></div>
+          <div id="today-strip" class="today-strip" role="group" aria-label="Today at a glance"></div>
           <div class="wheel-layout">
             <div class="explore-column">
               <div class="section-heading"><div><div class="heading-line"><h3>Your wheel</h3><span id="starter-label" class="tag">Starter wheel</span></div><p id="wheel-context" class="muted">Six starting points. Make them yours.</p></div><button class="btn btn--quiet" type="button" data-action="manage">Edit wheel</button></div>
@@ -174,12 +177,13 @@
             </aside>
           </div>
         </section>
-        <section id="panel-journal" role="tabpanel" aria-labelledby="tab-journal" hidden><div class="view-heading"><p class="eyebrow">The path you actually took</p><h2>Your journal</h2><p class="muted">Feelings, changes, and the small things that brought you here.</p></div><div id="journal-list"></div></section>
+        <section id="panel-journal" role="tabpanel" aria-labelledby="tab-journal" hidden><div class="view-heading"><p class="eyebrow">The path you actually took</p><h2>Your journal</h2><p class="muted">Feelings, changes, and the small things that brought you here.</p></div><div id="journal-tools" class="journal-tools" hidden><div class="field"><label for="journal-search">Search your journal</label><input type="search" id="journal-search" autocomplete="off" placeholder="A word from a note, a trigger, a hobby…"></div><div class="field"><label for="journal-hobby">Show</label><select id="journal-hobby"></select></div></div><p id="journal-filter-count" class="muted" role="status"></p><div id="journal-list"></div></section>
         <section id="panel-patterns" role="tabpanel" aria-labelledby="tab-patterns" hidden><div class="view-heading"><p class="eyebrow">A little perspective</p><h2>What you have noticed</h2><p class="muted">Observations from your check-ins. A spin never counts as a change.</p></div><div id="patterns-content"></div></section>
+        <section id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" hidden><div class="view-heading"><p class="eyebrow">Worked out from your journal</p><h2>Your progress</h2><p class="muted">Levels, titles and rested glow. Nothing here needs a streak, and rest counts.</p></div><div id="progress-content"></div></section>
         <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
           <div class="view-heading"><p class="eyebrow">Keep it yours</p><h2>Settings &amp; your data</h2><p class="muted">Your wheel and journal are stored in this browser. No account needed.</p></div>
           <div class="settings-layout"><section class="settings-section"><h3>How this feels</h3><form id="settings-form" class="form-stack"><div class="field"><label for="hemisphere">Seasons where you are</label><select id="hemisphere" name="hemisphere"><option value="south">Southern hemisphere</option><option value="north">Northern hemisphere</option></select><p class="field-hint">Used only to label the seasons in your journal patterns.</p></div><div class="field"><label for="motion">Wheel motion</label><select id="motion" name="motion"><option value="system">Follow my device</option><option value="reduce">Reduce motion</option></select></div><button type="submit" class="btn btn--secondary">Save preferences</button></form></section>
-          <section class="settings-section"><h3>Keep a copy</h3><p class="muted">A backup contains your full wheel, check-ins, triggers, and private notes. Save it somewhere you trust.</p><div class="button-row"><button type="button" class="btn btn--secondary" data-action="export">Download backup</button><button type="button" class="btn btn--quiet" data-action="import">Import backup</button></div><input id="import-file" type="file" accept=".json,application/json" hidden><p id="import-error" class="form-error" role="alert" hidden></p><p class="field-hint">Clearing browser data removes your local journal. A downloaded backup lets you restore it or move it to another device.</p><div id="recovery-section" class="notice" hidden><h4>Original data preserved</h4><p id="recovery-description"></p><button type="button" class="btn btn--secondary" data-action="recovery">Download original data</button></div></section>
+          <section class="settings-section"><h3>Keep a copy</h3><p class="muted">A backup contains your full wheel, check-ins, triggers, private notes, and compass notes. The CSV is your journal alone, for a spreadsheet. Save it somewhere you trust.</p><div class="button-row"><button type="button" class="btn btn--secondary" data-action="export">Download backup</button><button type="button" class="btn btn--quiet" data-action="import">Import backup</button><button type="button" class="btn btn--quiet" data-action="export-csv">Download journal as CSV</button></div><input id="import-file" type="file" accept=".json,application/json" hidden><p id="import-error" class="form-error" role="alert" hidden></p><p class="field-hint">Clearing browser data removes your local journal. A downloaded backup lets you restore it or move it to another device.</p><div id="recovery-section" class="notice" hidden><h4>Original data preserved</h4><p id="recovery-description"></p><button type="button" class="btn btn--secondary" data-action="recovery">Download original data</button></div></section>
           <section class="settings-section"><h3>Share a small update</h3><p class="muted">Choose exactly what someone else sees. Notes stay out unless you include one.</p><button type="button" class="btn btn--secondary" data-action="share">Preview my update</button></section><section id="pwa-slot" class="settings-section"></section></div>
         </section>
       </div>

@@ -46,6 +46,10 @@ empty and stays on your device.
 - **Check-ins** -- Choose a hobby or rest, describe a feeling, and add triggers and notes
 - **Lock in** -- Keep the current hobby while continuing to explore suggestions
 - **Observed patterns** -- Recorded sequences, transitions, moods, triggers, and seasons
+- **Progress** -- Levels, hobby ranks, titles and rested glow, worked out from the journal with the Kurukuru iPhone app's rules; nothing is stored, and rest counts
+- **Cycles** -- A twelve week calendar, weekdays, months and each hobby's rhythm, as counts of what was recorded
+- **Compass** -- Per hobby: where you left off, the next step, the blocker
+- **Today strip, shortcuts and CSV** -- Level, this week, rested glow and compass above the wheel; home screen shortcuts when installed; the journal as a CSV
 - **Private sharing** -- Preview an update; notes are included only when selected
 - **Install and go offline** -- Use the cached app after the first successful visit
 - **Keep a copy** -- Full JSON backups, validated imports, and original-data recovery

@@ -8,7 +8,7 @@ ES modules, no runtime npm dependencies or server. Port 8901. Domain:
 
 ```bash
 make serve
-node --test tests/model.test.mjs
+node --test tests/*.test.mjs
 node scripts/build-offline.mjs
 node scripts/build-offline.mjs --check
 ```
@@ -25,6 +25,12 @@ the user reloads; they must never clear personal data.
 - `js/state.js` owns the versioned local journal, recovery, and backups.
 - `js/wheel.js` and its helpers own SVG geometry, selection, zoom, and spin.
 - `js/render.js`, `js/events.js`, `js/dialogs.js`, and `js/ui-*.js` own UI.
+- `js/progress.js` and `js/cycles.js` are pure engines: levels, titles, rested
+  glow and the calendar lenses, all derived from the journal and never stored.
+  The XP rules are the iPhone app's (`../hobbyorbit-ios`, `GameEngine.swift`);
+  change them in both or not at all.
+- `js/extras.js` owns the compass (where you left off, next step, blocker) under
+  its own key, `hobbyorbit:extras:v1`, and in a backup's optional `extras` field.
 - `js/pwa.js`, `sw.js`, `offline-assets.js` own installation and offline access.
   The service worker answers only the app's own page from its cache; any other
   page on the origin goes to the network. A returning visitor's older worker,
@@ -46,7 +52,9 @@ activity, including rest, and allows repeated moods for the current hobby.
 Deleted or renamed hobbies keep their historical snapshots. Empty history is
 honest; never seed it with example personal records.
 
-Never rename `hobbyorbit:state:v1` or silently overwrite malformed/future data.
+Never rename `hobbyorbit:state:v1`, add a field to it or raise its schema: the
+iPhone app reads that shape exactly and refuses any other schema, so new data
+goes beside it (`js/extras.js`). Never silently overwrite malformed/future data.
 Blocked/quota-limited storage has a persistent warning and an export path. Notes
 are shared only after explicit opt-in and preview. No analytics is enabled.
 
