@@ -161,6 +161,9 @@ export function createInterface(catalog, store, extras) {
     byId('wheel-context').textContent = focus ? `Exploring ${focus.label}` : state.starter ? 'Six starting points. Make them yours.' : `${state.rootIds.length} ${state.rootIds.length === 1 ? 'category' : 'categories'}, arranged your way.`;
     const pool = ctx.spinPool();
     byId('spin-button').disabled = ui.spinning || !pool.ids.length;
+    // The wheel's own caption says every segment has an equal chance; with a filter on, that is only true of what fits.
+    const caption = byId('wheel-mount').querySelector('.wheel-caption');
+    if (caption && count) caption.textContent = pool.filtering ? 'Every large segment that can fit has an equal chance.' : 'Every large segment has an equal chance.';
     byId('spin-button').textContent = ui.spinning ? 'Finding a possibility…' : focus ? `Spin inside ${focus.label}` : 'Spin the wheel';
     byId('spin-scope').textContent = !count ? 'Add a hobby here to give it a spin.'
       : !pool.filtering ? `Equal chance for each of ${count} ${count === 1 ? 'slice' : 'slices'}. No obligation.`
