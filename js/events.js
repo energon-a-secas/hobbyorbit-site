@@ -7,6 +7,7 @@ import { openHobby } from './dialogs-hobby.js';
 import { openOrbitCard } from './share-card.js';
 import { openYearCard } from './year-card.js';
 import { openPaste } from './dialogs-paste.js';
+import { openMenuCard } from './menu-card.js';
 import { showToast } from './neorgon-dom.js';
 import { describeAward } from './progress.js';
 import { journalCsv } from './cycles.js';
@@ -41,6 +42,7 @@ export function bindEvents(ctx) {
     catalog: () => openCatalog(ctx),
     'add-custom': () => openEditor(ctx),
     'paste-list': () => openPaste(ctx),
+    'menu-card': () => openMenuCard(ctx),
     'edit-node': (target) => openEditor(ctx, target.dataset.id),
     'use-suggestion'() {
       if (!store.getState().nodes[ui.selectedId]) return;

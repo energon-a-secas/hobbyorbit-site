@@ -5,6 +5,7 @@ import { createInitialState, applyAction } from '../js/model.js';
 import { createStore } from '../js/state.js';
 import { evaluate, levelFor, hobbyCurve, profileCurve, restedCharge, dayNumber, rankFor, describeAward } from '../js/progress.js';
 import { buildCycles, weekdayOf, journalCsv } from '../js/cycles.js';
+import { buildMenu } from '../js/menu-card.js';
 import { parseHobbyList, PASTE_MAX } from '../js/paste.js';
 import { fits, spinPool, describeFit } from '../js/fit.js';
 import { buildYear, journalYears } from '../js/year.js';
@@ -330,4 +331,13 @@ test('a pasted list becomes hobby names', () => {
   let state = createInitialState(catalog);
   for (const label of list.names) state = applyAction(state, { type: 'addCustom', parentId: null, label, icon: 'hobby', color: '#fca5a5' }, catalog, at('2026-12-27'));
   assert.equal(state.rootIds.length, createInitialState(catalog).rootIds.length + 5);
+});
+
+test('the hobby menu groups marked hobbies by the time they ask', () => {
+  const state = createInitialState(catalog);
+  const menu = buildMenu(state, { 'music.synths': { time: 'long', energy: 'high' }, 'music.pedals': { time: 'short', energy: '' },
+    'music.modular': { time: '', energy: 'low' }, 'gone.hobby': { time: 'short', energy: '' } });
+  assert.equal(menu.count, 2, 'a mark without a time, or for a hobby off the wheel, is not on the menu');
+  assert.deepEqual(menu.courses.map(course => course.items.map(item => item.id)), [['music.pedals'], [], ['music.synths']]);
+  assert.equal(buildMenu(state, {}).count, 0);
 });
