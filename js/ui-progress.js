@@ -155,7 +155,11 @@ export function renderProgress(state, compass, game) {
     el('p', 'muted', `${game.into} of ${game.span} XP toward level ${game.level + 1}`),
     el('p', 'muted', [plural(game.checkins, 'check-in'), `${plural(game.hobbiesTried, 'hobby', 'hobbies')} tried`,
       plural(game.restDays, 'rest day'), plural(game.returns.length, 'return')].join(' · ')));
-  if (game.checkins) detail.append(button('Share your orbit', 'orbit-card', 'btn btn--secondary progress-share'));
+  if (game.checkins) {
+    const share = el('div', 'progress-share');
+    share.append(button('Share your orbit', 'orbit-card', 'btn btn--secondary'), button('Your year in orbit', 'year-card', 'btn btn--secondary'));
+    detail.append(share);
+  }
   summary.append(figure, detail);
   const seasons = el('section', 'progress-section season-section');
   const heading = el('div', 'section-heading');

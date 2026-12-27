@@ -51,6 +51,7 @@ empty and stays on your device.
 - **Seasons** -- Declare a banner over the hobbies in focus; they earn double XP while it runs, and taking it down keeps what it earned
 - **Hobby details** -- Level, rhythm, returns, stars, compass and the last check-ins for one hobby; the wheel's suggestion shows its level, rested glow and next step
 - **Orbit card** -- A picture of your level and furthest hobbies, drawn on the device with an explicit preview; never notes, triggers or moods
+- **Year in orbit** -- Any year of the journal as a picture: recorded days by month, the hobbies with most days, returns, first tries and titles
 - **Compass** -- Per hobby: where you left off, the next step, the blocker
 - **Today strip, shortcuts and CSV** -- Level, this week, rested glow and compass above the wheel; home screen shortcuts when installed; the journal as a CSV
 - **Private sharing** -- Preview an update; notes are included only when selected
