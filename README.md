@@ -52,6 +52,7 @@ empty and stays on your device.
 - **Hobby details** -- Level, rhythm, returns, stars, compass and the last check-ins for one hobby; the wheel's suggestion shows its level, rested glow and next step
 - **Orbit card** -- A picture of your level and furthest hobbies, drawn on the device with an explicit preview; never notes, triggers or moods
 - **Year in orbit** -- Any year of the journal as a picture: recorded days by month, the hobbies with most days, returns, first tries and titles
+- **Spin for right now** -- Mark the least time and energy a hobby asks; the wheel can then draw only from what fits the moment you have
 - **Compass** -- Per hobby: where you left off, the next step, the blocker
 - **Today strip, shortcuts and CSV** -- Level, this week, rested glow and compass above the wheel; home screen shortcuts when installed; the journal as a CSV
 - **Private sharing** -- Preview an update; notes are included only when selected

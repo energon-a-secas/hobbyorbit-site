@@ -5,6 +5,7 @@ import { createInitialState, applyAction } from '../js/model.js';
 import { createStore } from '../js/state.js';
 import { evaluate, levelFor, hobbyCurve, profileCurve, restedCharge, dayNumber, rankFor, describeAward } from '../js/progress.js';
 import { buildCycles, weekdayOf, journalCsv } from '../js/cycles.js';
+import { fits, spinPool, describeFit } from '../js/fit.js';
 import { buildYear, journalYears } from '../js/year.js';
 import { createExtras, validateExtras, EXTRAS_KEY } from '../js/extras.js';
 
@@ -276,4 +277,39 @@ test('the year in orbit counts one calendar year and nothing private', () => {
   assert.equal(year.xp + buildYear(state, game, 2025, now).xp, game.profileXP);
   assert.ok(!JSON.stringify(year).includes('private note'));
   assert.equal(buildYear(state, game, 2024, now).days, 0);
+});
+
+test('a spin can be narrowed to what fits the time and energy you have', () => {
+  const state = createInitialState(catalog);
+  const marks = { 'music.synths': { time: 'long', energy: 'high' }, 'music.pedals': { time: 'short', energy: 'low' } };
+  assert.equal(fits(marks['music.synths'], { time: 'short', energy: '' }), 'no');
+  assert.equal(fits(marks['music.pedals'], { time: 'short', energy: 'low' }), 'yes');
+  assert.equal(fits(marks['music.pedals'], { time: 'long', energy: 'high' }), 'yes', 'asking for less always fits');
+  assert.equal(fits(undefined, { time: 'short', energy: '' }), 'maybe');
+  assert.equal(fits({ time: 'short', energy: '' }, { time: '', energy: 'low' }), 'maybe');
+  assert.equal(describeFit(marks['music.pedals']), 'A few minutes, low energy');
+
+  const inside = spinPool(state, marks, 'category.music', { time: 'short', energy: 'low' });
+  assert.ok(inside.filtering);
+  assert.ok(inside.ids.includes('music.pedals') && !inside.ids.includes('music.synths'));
+  assert.equal(inside.maybe, inside.ids.length - 1, 'unmarked hobbies stay in as a maybe');
+
+  const open = spinPool(state, marks, null, { time: '', energy: '' });
+  assert.equal(open.ids.length, state.rootIds.length);
+  // A category drops out only when everything inside it is marked and none fits.
+  const all = Object.fromEntries(state.nodes['category.music'].children.map(id => [id, { time: 'long', energy: 'high' }]));
+  assert.ok(!spinPool(state, all, null, { time: 'short', energy: '' }).ids.includes('category.music'));
+});
+
+test('fit marks are saved beside the journal and leave no trace when cleared', () => {
+  const storage = memoryStorage();
+  const extras = createExtras({ storage });
+  assert.ok(extras.setFit('music.synths', { time: 'long', energy: '' }).saved);
+  assert.equal(JSON.parse(storage.map.get(EXTRAS_KEY)).fit['music.synths'].time, 'long');
+  assert.ok(extras.hasContent());
+  assert.equal(createExtras({ storage }).get().fit['music.synths'].time, 'long');
+  assert.equal(extras.setFit('music.synths', { time: 'soon', energy: '' }).ok, false);
+  extras.setFit('music.synths', { time: '', energy: '' });
+  assert.ok(!Object.hasOwn(JSON.parse(storage.map.get(EXTRAS_KEY)), 'fit'), 'data without marks stays readable by an older copy of the site');
+  assert.equal(validateExtras({ schema: 1, compass: {}, seasons: [], fit: { 'music.synths': { time: '', energy: '', updatedAt: '2026-12-27T12:00:00.000Z' } } }).ok, false);
 });

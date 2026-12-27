@@ -138,11 +138,13 @@ export function createWheel(element, options = {}) {
     options.onResult?.(request.id);
   }
 
-  function spin() {
-    if (destroyed || !candidates.length) return Promise.resolve(null);
+  /** `allowed` narrows the draw to those slice ids; the wheel still shows them all. */
+  function spin(allowed = null) {
+    const pool = candidates.map((node, index) => index).filter(index => !allowed || allowed.includes(candidates[index].id));
+    if (destroyed || !pool.length) return Promise.resolve(null);
     if (pending) return pending.promise;
     // One uniform draw, before animation. The animation never changes the result.
-    const index = Math.floor(Math.random() * candidates.length);
+    const index = pool[Math.floor(Math.random() * pool.length)];
     const request = { id: candidates[index].id, from: rotation, target: spinTarget(index, candidates.length, rotation), start: performance.now(), frame: null };
     request.promise = new Promise((resolve) => { request.resolve = resolve; });
     pending = request;

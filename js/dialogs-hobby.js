@@ -3,6 +3,7 @@
 import { dialogShell } from './dialogs.js';
 import { STARS } from './progress.js';
 import { dayLabel } from './cycles.js';
+import { TIME, ENERGY } from './fit.js';
 import { el, button, iconBadge, dateLabel, moodLabel, announce } from './ui-dom.js';
 
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -73,6 +74,29 @@ export function openHobby(ctx, hobbyId) {
   editCompass.addEventListener('click', () => { modal.close(); ctx.openCompass(hobbyId); });
   note.append(editCompass);
   modal.body.append(note);
+
+  if (hobby.onWheel && hobby.leaf) {
+    const mark = ctx.extras.get().fit?.[hobbyId] ?? { time: '', energy: '' };
+    const asks = el('section', 'hobby-block');
+    asks.append(el('h3', '', 'What it asks'), el('p', 'muted', 'The least it needs to be worth starting. The wheel can then draw only from what fits the time and energy you have.'));
+    const row = el('div', 'spin-fit');
+    const status = el('p', 'field-hint'); status.setAttribute('role', 'status');
+    const picks = {};
+    [['time', 'Time', TIME], ['energy', 'Energy', ENERGY]].forEach(([key, name, options]) => {
+      const select = el('select'); select.id = `fit-${key}`;
+      [['', 'Not marked'], ...options].forEach(([value, text]) => { const item = el('option', '', text); item.value = value; select.append(item); });
+      select.value = mark[key];
+      const label = el('label', '', name); label.htmlFor = select.id;
+      const field = el('div', 'field'); field.append(label, select);
+      row.append(field); picks[key] = select;
+      select.addEventListener('change', () => {
+        const result = ctx.extras.setFit(hobbyId, { time: picks.time.value, energy: picks.energy.value });
+        status.textContent = !result.ok ? result.error : result.saved ? 'Saved on this device.' : 'Kept for now, but this browser could not save it.';
+      });
+    });
+    asks.append(row, status);
+    modal.body.append(asks);
+  }
 
   const entries = state.journal.filter(entry => entry.kind === 'checkin' && entry.hobby?.id === hobbyId).slice(-5).reverse();
   if (entries.length) {
