@@ -45,7 +45,8 @@ the user reloads; they must never clear personal data.
 - `about/` explains the product to someone arriving from a search: what it does,
   where it runs, common questions. Static, same kits and `kurukuru/info.css`,
   no app JS. A claim there (free, no account, no analytics, what a feature
-  does) must stay true of the app.
+  does) must stay true of the app. `es/` is the same page in Spanish: change
+  both together. The app itself is in English, and the Spanish page says so.
 - `kurukuru/` is the iOS app's static support and privacy pages (Kurukuru, the
   App Store listing's URLs): the header and footer kits, no app JS. Its privacy
   page describes the native app, so a change to what the app stores or sends
