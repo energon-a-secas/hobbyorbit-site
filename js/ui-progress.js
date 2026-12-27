@@ -26,6 +26,25 @@ function awayText(days) {
 
 const multiplier = (value) => `×${Number(value.toFixed(1))}`;
 
+function seasonLine(season) {
+  const left = season.daysLeft === 0 ? 'ends today' : `${plural(season.daysLeft, 'day')} left`;
+  const names = season.hobbies.length ? season.hobbies.join(', ') : 'hobbies no longer on your wheel';
+  return `×2 XP for ${names} · ${left}`;
+}
+
+function seasonBanner(season, withEnd) {
+  const banner = el('div', 'season-banner');
+  const copy = el('div', 'season-copy');
+  copy.append(el('p', 'eyebrow', 'In season'), el('strong', '', season.title), el('p', 'muted', seasonLine(season)));
+  banner.append(copy);
+  if (withEnd) {
+    const end = button('Take it down', 'end-season', 'btn btn--quiet', season.id);
+    end.setAttribute('aria-label', `Take down the season ${season.title}`);
+    banner.append(end);
+  }
+  return banner;
+}
+
 function card(title, className = '') {
   const node = el('section', `today-card ${className}`.trim());
   node.append(el('p', 'eyebrow', title));
@@ -90,6 +109,7 @@ export function renderToday(state, compass, game, cycles) {
     note.append(button(kept ? 'Edit compass' : 'Write a note', 'compass', 'btn btn--quiet today-link', current.id));
   }
   region.replaceChildren(level, week, rested, note);
+  byId('season-strip').replaceChildren(...game.activeSeasons.map(season => seasonBanner(season, false)));
 }
 
 function hobbyRow(hobby, compass) {
@@ -97,7 +117,8 @@ function hobbyRow(hobby, compass) {
   const body = el('div', 'progress-body');
   const heading = el('div', 'progress-heading');
   heading.append(el('strong', '', hobby.label), el('span', 'tag', `${hobby.rank} · Level ${hobby.level}`));
-  if (hobby.charge > 0) heading.append(el('span', 'tag tag--glow', `Rested ${multiplier(hobby.nextMultiplier)}`));
+  if (hobby.inSeason) heading.append(el('span', 'tag tag--glow', 'In season ×2'));
+  if (hobby.charge > 0) heading.append(el('span', 'tag tag--glow', `Rested ${multiplier(1 + hobby.charge)}`));
   if (!hobby.onWheel) heading.append(el('span', 'muted', 'No longer on the wheel'));
   body.append(heading, meter(hobby.into / hobby.span, `${hobby.label}: ${hobby.into} of ${hobby.span} XP in level ${hobby.level}`));
   const facts = [`${hobby.xp} XP`, plural(hobby.days, 'day'), `last ${awayText(hobby.daysAway)}`];
@@ -133,7 +154,22 @@ export function renderProgress(state, compass, game) {
     el('p', 'muted', [plural(game.checkins, 'check-in'), `${plural(game.hobbiesTried, 'hobby', 'hobbies')} tried`,
       plural(game.restDays, 'rest day'), plural(game.returns.length, 'return')].join(' · ')));
   summary.append(figure, detail);
-  region.append(summary);
+  const seasons = el('section', 'progress-section season-section');
+  const heading = el('div', 'section-heading');
+  const words = el('div');
+  words.append(el('h3', '', 'Seasons'), el('p', 'muted', 'A banner over what you are leaning into. Its hobbies earn double XP while it runs; with rested glow, up to triple.'));
+  heading.append(words, button('Declare a season', 'season', 'btn btn--secondary'));
+  seasons.append(heading);
+  game.activeSeasons.forEach(season => seasons.append(seasonBanner(season, true)));
+  game.comingSeasons.forEach((season) => {
+    const coming = seasonBanner(season, true);
+    coming.classList.add('is-coming');
+    coming.querySelector('.eyebrow').textContent = `Starts in ${plural(season.startsIn, 'day')}`;
+    coming.querySelector('.muted').textContent = `×2 XP for ${season.hobbies.join(', ') || 'hobbies no longer on your wheel'}`;
+    seasons.append(coming);
+  });
+  if (game.pastSeasons) seasons.append(el('p', 'field-hint', `${plural(game.pastSeasons, 'season')} behind you. Days recorded inside them keep what they earned.`));
+  region.append(summary, seasons);
 
   if (!game.checkins) {
     region.append(emptyState('Nothing to count yet.', 'Progress is worked out from your journal, so it starts with your first check-in. A hobby earns once per day, rest earns too, and time away makes the next visit worth more.', button('Make a check-in', 'go-checkin', 'btn btn--primary')));
@@ -178,8 +214,9 @@ export function renderProgress(state, compass, game) {
     'A note adds 2 XP, once per hobby per day.',
     'A day of rest earns 6 XP. Resting is a valid state.',
     'Time away charges a hobby: from 2 days, up to double XP after 7. Days you logged rest count twice.',
+    'A season you declare doubles its hobbies while it runs. Season and rested glow together stop at triple.',
     'Nothing is stored. Every number is worked out again from your journal, so deleting an entry removes what it earned.',
-    'The Kurukuru iPhone app uses the same rules and adds seasons and sightings, so the same journal can show more there.',
+    'The Kurukuru iPhone app uses the same rules and adds sightings and ratings, so the same journal can show more there.',
   ].forEach(text => points.append(el('li', '', text)));
   rules.append(points);
   region.append(titles, rules);

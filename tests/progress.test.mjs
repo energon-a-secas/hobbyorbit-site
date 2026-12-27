@@ -125,7 +125,7 @@ test('titles unlock from the journal and the compass, with honest dates', () => 
   assert.equal(title('compass-keeper').progressText, '0 of 5');
   const compass = Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((id, index) =>
     [`custom.${id}`, { leftOff: 'x', nextStep: '', blocker: '', updatedAt: `2026-10-0${index + 1}T10:00:00.000Z` }]));
-  assert.equal(evaluate(state, compass, at('2026-10-08')).titles.find(item => item.id === 'compass-keeper').unlockedAt, '2026-10-05T10:00:00.000Z');
+  assert.equal(evaluate(state, { compass }, at('2026-10-08')).titles.find(item => item.id === 'compass-keeper').unlockedAt, '2026-10-05T10:00:00.000Z');
 });
 
 test('a return needs real time away', () => {
@@ -206,4 +206,49 @@ test('a backup carries the compass, and one without it leaves the compass alone'
   assert.equal(extras.get().compass['music.synths'].nextStep, 'There');
   const broken = JSON.parse(withCompass); broken.extras.compass['music.synths'].extra = 1;
   assert.equal(store.importBackup(JSON.stringify(broken)).ok, false);
+});
+
+test('a declared season doubles its hobbies, through ancestors, capped at triple', () => {
+  const state = journal([['2026-10-01', 'music.synths'], ['2026-10-10', 'music.synths'], ['2026-10-11', 'music.synths'], ['2026-11-20', 'music.synths']]);
+  const season = { id: 'season.a', title: 'Autumn of sound', hobbyIds: ['category.music'], startDate: '2026-10-05', endDate: '2026-10-31',
+    createdAt: '2026-10-05T10:00:00.000Z', deletedAt: null };
+  const game = evaluate(state, { seasons: [season] }, at('2026-11-20'));
+  const totals = state.journal.map(entry => game.awards.get(entry.id).total);
+  // Before the season: 10. Rested x2 and in season: capped at x3. Next day in season: x2. After it: rested only.
+  assert.deepEqual(totals, [10, 30, 20, 20]);
+  assert.match(describeAward(game.awards.get(state.journal[2].id)), /in season ×2 \(Autumn of sound\)/);
+  assert.equal(game.titles.find(title => title.id === 'season-keeper').progressText, '2 of 10');
+  assert.equal(game.activeSeasons.length, 0);
+  assert.equal(game.pastSeasons, 1);
+  const during = evaluate(state, { seasons: [season] }, at('2026-10-20'));
+  assert.equal(during.activeSeasons[0].daysLeft, 11);
+  assert.deepEqual(during.activeSeasons[0].hobbies, [state.nodes['category.music'].label]);
+  assert.equal(during.hobbies.find(hobby => hobby.id === 'music.synths').inSeason, 'Autumn of sound');
+});
+
+test('a banner taken down keeps what it earned and stops earning', () => {
+  const state = journal([['2026-10-10', 'music.synths'], ['2026-10-11', 'music.synths']]);
+  const season = { id: 'season.a', title: 'Short', hobbyIds: ['music.synths'], startDate: '2026-10-05', endDate: '2026-10-31',
+    createdAt: '2026-10-05T10:00:00.000Z', deletedAt: new Date(at('2026-10-10').getTime() + 3600000).toISOString() };
+  const game = evaluate(state, { seasons: [season] }, at('2026-10-11'));
+  assert.deepEqual(state.journal.map(entry => game.awards.get(entry.id).total), [20, 10]);
+  assert.equal(game.activeSeasons.length, 0);
+});
+
+test('seasons are declared, ended and validated beside the journal', () => {
+  const storage = memoryStorage([[EXTRAS_KEY, '{"schema":1,"compass":{}}']]);
+  const extras = createExtras({ storage });
+  assert.deepEqual(extras.get().seasons, []);
+  assert.equal(extras.declareSeason({ title: ' ', hobbyIds: ['music.synths'], startDate: '2026-10-01', endDate: '2026-10-31' }).ok, false);
+  assert.equal(extras.declareSeason({ title: 'S', hobbyIds: [], startDate: '2026-10-01', endDate: '2026-10-31' }).ok, false);
+  assert.equal(extras.declareSeason({ title: 'S', hobbyIds: ['music.synths'], startDate: '2026-10-31', endDate: '2026-10-01' }).ok, false);
+  assert.equal(extras.declareSeason({ title: 'S', hobbyIds: ['music.synths'], startDate: '2026-02-30', endDate: '2026-03-01' }).ok, false);
+  assert.equal(extras.declareSeason({ title: ' Sound ', hobbyIds: ['music.synths'], startDate: '2026-10-01', endDate: '2026-10-31' }, at('2026-10-01')).saved, true);
+  const [season] = extras.get().seasons;
+  assert.equal(season.title, 'Sound');
+  assert.equal(extras.hasContent(), true);
+  assert.equal(createExtras({ storage }).get().seasons.length, 1);
+  assert.equal(extras.endSeason(season.id, at('2026-10-02')).ok, true);
+  assert.equal(extras.endSeason(season.id).ok, false);
+  assert.ok(extras.get().seasons[0].deletedAt);
 });
