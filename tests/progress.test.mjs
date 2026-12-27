@@ -5,6 +5,7 @@ import { createInitialState, applyAction } from '../js/model.js';
 import { createStore } from '../js/state.js';
 import { evaluate, levelFor, hobbyCurve, profileCurve, restedCharge, dayNumber, rankFor, describeAward } from '../js/progress.js';
 import { buildCycles, weekdayOf, journalCsv } from '../js/cycles.js';
+import { buildYear, journalYears } from '../js/year.js';
 import { createExtras, validateExtras, EXTRAS_KEY } from '../js/extras.js';
 
 const catalog = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url), 'utf8'));
@@ -251,4 +252,28 @@ test('seasons are declared, ended and validated beside the journal', () => {
   assert.equal(extras.endSeason(season.id, at('2026-10-02')).ok, true);
   assert.equal(extras.endSeason(season.id).ok, false);
   assert.ok(extras.get().seasons[0].deletedAt);
+});
+
+test('the year in orbit counts one calendar year and nothing private', () => {
+  const state = journal([
+    ['2025-12-30', 'music.synths', { note: 'last year' }],
+    ['2026-01-02', 'music.synths'], ['2026-01-03', 'music.synths'], ['2026-01-03', 'music.pedals'],
+    ['2026-03-10', null], ['2026-06-01', 'music.synths', { note: 'a private note' }], ['2026-06-01', 'music.synths'],
+  ]);
+  const now = at('2026-12-27');
+  const game = evaluate(state, {}, now);
+  assert.deepEqual(journalYears(state, now), [2026, 2025]);
+  const year = buildYear(state, game, 2026, now);
+  assert.equal(year.checkins, 6);
+  assert.equal(year.days, 4);
+  assert.equal(year.restDays, 1);
+  assert.equal(year.hobbiesTouched, 2);
+  assert.equal(year.newHobbies, 1, 'music was already known in 2025');
+  assert.equal(year.hobbies[0].days, 3);
+  assert.deepEqual(year.monthDays.slice(0, 6), [2, 0, 1, 0, 0, 1]);
+  assert.equal(year.busiestMonth, 'January');
+  assert.equal(year.returns, 1, 'music after five months away');
+  assert.equal(year.xp + buildYear(state, game, 2025, now).xp, game.profileXP);
+  assert.ok(!JSON.stringify(year).includes('private note'));
+  assert.equal(buildYear(state, game, 2024, now).days, 0);
 });

@@ -29,6 +29,9 @@ the user reloads; they must never clear personal data.
   glow and the calendar lenses, all derived from the journal and never stored.
   The XP rules are the iPhone app's (`../hobbyorbit-ios`, `GameEngine.swift`);
   change them in both or not at all.
+- `js/year.js` is the same kind of engine for one calendar year. It never
+  reads notes, triggers or moods, because its only use is a picture people share
+  (`js/share-card.js`, `js/year-card.js`).
 - `js/extras.js` owns the compass (where you left off, next step, blocker) and
   declared seasons (double XP for their hobbies while they run) under its own key, `hobbyorbit:extras:v1`, and in a backup's optional `extras` field.
 - `js/pwa.js`, `sw.js`, `offline-assets.js` own installation and offline access.
