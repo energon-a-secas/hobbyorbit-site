@@ -87,8 +87,22 @@ export function createInterface(catalog, store, extras) {
     copy.append(el('p', 'eyebrow', landed ? 'The wheel landed on' : 'Just a possibility'));
     if (node) {
       copy.append(el('h4', '', node.label));
+      // What the journal knows about this slice, so a spin lands on more than a name.
+      const { game, compass } = ctx.insight();
+      const hobby = game.hobbies.find(item => item.id === node.id);
+      if (hobby) {
+        const facts = [];
+        if (hobby.checkins) facts.push(`${hobby.rank} · Level ${hobby.level}`, hobby.daysAway === 0 ? 'recorded today' : hobby.daysAway === 1 ? 'last yesterday' : `last ${hobby.daysAway} days ago`);
+        else if (!node.children.length) facts.push('Not recorded yet');
+        if (hobby.inSeason) facts.push('in season ×2');
+        if (hobby.charge > 0) facts.push(`rested ×${Number((1 + hobby.charge).toFixed(1))}`);
+        if (facts.length) copy.append(el('p', 'suggestion-facts', facts.join(' · ')));
+        const kept = Object.hasOwn(compass, node.id) ? compass[node.id] : null;
+        if (kept?.nextStep || kept?.leftOff) copy.append(el('p', 'suggestion-next', kept.nextStep ? `Next: ${kept.nextStep}` : `Left off: ${kept.leftOff}`));
+      }
       const actions = el('div', 'suggestion-actions');
       actions.append(button('Check in with this', 'use-suggestion', 'btn btn--secondary'));
+      if (hobby && (hobby.checkins || !node.children.length)) actions.append(button('Details', 'hobby', 'btn btn--quiet', node.id));
       if (node.children.length) actions.append(button('Explore inside', 'focus', 'btn btn--quiet', node.id));
       if (landed) actions.append(button('Spin again', 'spin', 'btn btn--quiet'));
       region.replaceChildren(iconBadge(node), copy, actions);

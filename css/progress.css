@@ -76,6 +76,36 @@ input[type="date"] { color-scheme: dark; }
 .progress-rules ul { padding-left: var(--space-6); color: var(--text-secondary); font-size: var(--text-sm); }
 .progress-rules li { max-width: 70ch; padding-block: var(--space-1); }
 
+.progress-name { padding: 0; border: 0; background: none; color: var(--text-primary); font-weight: 600; text-align: left; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; min-height: 28px; }
+.progress-name:hover { text-decoration-color: var(--accent); }
+.suggestion-facts, .suggestion-next { margin-top: var(--space-1); font-size: var(--text-xs); color: var(--text-secondary); overflow-wrap: anywhere; }
+.suggestion-next { color: var(--accent-bright); }
+
+.progress-share { align-self: flex-start; margin-top: var(--space-2); }
+.orbit-card { display: block; width: min(100%, 360px); height: auto; margin-inline: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+
+/* Hobby details */
+.hobby-head { display: flex; align-items: center; gap: var(--space-4); }
+.hobby-head .hobby-icon { width: 56px; height: 56px; }
+.hobby-head-copy { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; min-width: 0; }
+.hobby-head-copy strong { font-size: var(--text-lg); }
+.hobby-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
+.hobby-facts > div { min-width: 0; }
+.hobby-facts dt { color: var(--text-muted); font-size: var(--text-xs); }
+.hobby-facts dd { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.hobby-facts--wide { grid-template-columns: minmax(0, 1fr); width: 100%; }
+.hobby-block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.hobby-block h3 { font-size: var(--text-base); }
+.star-list, .hobby-entries { list-style: none; width: 100%; }
+.star-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); padding: var(--space-1) 0; font-size: var(--text-sm); }
+.star-list strong { color: var(--text-muted); }
+.star-list .muted { font-size: var(--text-xs); }
+.star-list li::before { content: '☆'; color: var(--text-muted); }
+.star-list li.is-lit::before { content: '★'; color: var(--accent-bright); }
+.star-list li.is-lit strong { color: var(--accent-bright); }
+.hobby-entries li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.hobby-entries .journal-note { width: 100%; margin-top: 0; }
+
 /* Cycles */
 .cycles { margin-bottom: var(--space-8); }
 .cycle-section { padding: var(--space-6) 0; border-top: 1px solid var(--border); min-width: 0; }
@@ -117,6 +147,7 @@ input[type="date"] { color-scheme: dark; }
   .progress-summary { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); }
   .cycle-pair, .journal-tools { grid-template-columns: minmax(0, 1fr); }
   .season-section .section-heading { flex-direction: column; }
+  .hobby-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .award-list li { flex-direction: column; gap: var(--space-1); }
   .award-text { text-align: left; }
   .progress-row { grid-template-columns: 36px minmax(0, 1fr); }

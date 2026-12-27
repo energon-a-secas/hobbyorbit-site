@@ -116,7 +116,9 @@ function hobbyRow(hobby, compass) {
   const row = el('li', 'progress-row');
   const body = el('div', 'progress-body');
   const heading = el('div', 'progress-heading');
-  heading.append(el('strong', '', hobby.label), el('span', 'tag', `${hobby.rank} · Level ${hobby.level}`));
+  const name = button(hobby.label, 'hobby', 'progress-name', hobby.id);
+  name.setAttribute('aria-label', `${hobby.label}: open details`);
+  heading.append(name, el('span', 'tag', `${hobby.rank} · Level ${hobby.level}`));
   if (hobby.inSeason) heading.append(el('span', 'tag tag--glow', 'In season ×2'));
   if (hobby.charge > 0) heading.append(el('span', 'tag tag--glow', `Rested ${multiplier(1 + hobby.charge)}`));
   if (!hobby.onWheel) heading.append(el('span', 'muted', 'No longer on the wheel'));
@@ -153,6 +155,7 @@ export function renderProgress(state, compass, game) {
     el('p', 'muted', `${game.into} of ${game.span} XP toward level ${game.level + 1}`),
     el('p', 'muted', [plural(game.checkins, 'check-in'), `${plural(game.hobbiesTried, 'hobby', 'hobbies')} tried`,
       plural(game.restDays, 'rest day'), plural(game.returns.length, 'return')].join(' · ')));
+  if (game.checkins) detail.append(button('Share your orbit', 'orbit-card', 'btn btn--secondary progress-share'));
   summary.append(figure, detail);
   const seasons = el('section', 'progress-section season-section');
   const heading = el('div', 'section-heading');

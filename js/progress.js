@@ -128,6 +128,15 @@ function distinct(n, entries, key) {
 
 const hasNote = (entry) => entry.note.trim() !== '';
 
+/** The star badges a hobby can light. Each lights once from its own record. */
+export const STARS = Object.freeze([
+  { name: 'First Light', detail: 'Its first check-in.' },
+  { name: 'Homecomer', detail: 'Its first return after time away.' },
+  { name: 'Four Moods', detail: 'Four different moods recorded with it.' },
+  { name: 'Field Notes', detail: 'Five check-ins with a note.' },
+  { name: 'Compass', detail: 'Where you left off, or the next step, written down.' },
+].map(Object.freeze));
+
 // Each title names what you did, never who you are. None expires, none needs
 // consecutive days, and none depends on the time of day.
 const TITLES = [
