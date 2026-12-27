@@ -40,12 +40,21 @@ function memoryStorage(entries = []) {
   };
 }
 
-test('catalog preserves complete source membership, order, provenance and nested trees', (t) => {
+test('catalog has its counts, nested trees, paths and search', () => {
   assert.equal(Object.keys(catalog.nodes).length, 531);
   assert.deepEqual(catalog.counts, { categories: 23, hobbies: 330, inner: 178 });
+  assert.equal(catalog.nodes['core.photography'].children.length, 6);
+  assert.equal(catalogPath(catalog, 'core.photography.macro').length, 3);
+  assert.deepEqual(catalogPath(catalog, '__proto__'), []);
+  assert.ok(searchCatalog(catalog, 'photography').some(node => node.id === 'core.photography.macro'));
+  assert.ok(searchCatalog(catalog, 'music').every(node => !node.id.startsWith('category.')));
+  assert.equal(searchCatalog(catalog, 'no-such-activity-xyz').length, 0);
+});
+
+test('catalog preserves complete source membership, order and provenance', (t) => {
   const source = new URL('../../aficion-site/data/', import.meta.url);
   // The source is the sibling Aficion checkout. A git worktree or a lone clone has none beside it:
-  // the counts above still hold, and the comparison is reported as skipped instead of failing.
+  // everything the catalog can answer for alone is in the test above, and only this comparison is skipped.
   if (!existsSync(new URL('atlas.json', source))) { t.skip('needs the aficion-site checkout beside this one'); return; }
   const atlas = JSON.parse(readFileSync(new URL('atlas.json', source), 'utf8'));
   for (const id of atlas.clusters) {
@@ -58,12 +67,6 @@ test('catalog preserves complete source membership, order, provenance and nested
       assert.equal(catalog.nodes[node.id].sourceId, node.id);
     }
   }
-  assert.equal(catalog.nodes['core.photography'].children.length, 6);
-  assert.equal(catalogPath(catalog, 'core.photography.macro').length, 3);
-  assert.deepEqual(catalogPath(catalog, '__proto__'), []);
-  assert.ok(searchCatalog(catalog, 'photography').some(node => node.id === 'core.photography.macro'));
-  assert.ok(searchCatalog(catalog, 'music').every(node => !node.id.startsWith('category.')));
-  assert.equal(searchCatalog(catalog, 'no-such-activity-xyz').length, 0);
 });
 
 test('catalog load validates data and reports actionable network and malformed errors', async () => {
