@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Same policy as the site's index.html, with no Convex, form or worker sources: the one
+       inline script is the theme guard below, byte for byte the index's, so its listed sha256
+       still matches. Editing it means re-hashing it here and in index.html. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-na6phygP/tfoCIp4oBeQgGJJpQsZob/udrLum+20QTI='; style-src 'self' 'unsafe-inline' https://cdn.neorgon.org/v1.0.0/; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cdn.neorgon.org/v1.0.0/; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="neo-analytics" content="off">
+  <meta name="neo-favicon" content="off">
+  <meta name="neo-repo" content="energon-a-secas/hobbyorbit-site">
+  <meta name="beacon" content="off">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Hobby Orbit">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="neo-mark" content="on">
+  <title>About Hobby Orbit | A hobby wheel and private journal</title>
+  <meta name="description" content="Hobby Orbit is a free hobby wheel and private journal for interests that come and go. It runs in any browser on Android, iPhone and desktop, with no account">
+  <meta property="og:title" content="About Hobby Orbit | A hobby wheel and private journal">
+  <meta property="og:description" content="A free hobby wheel and private journal for interests that come and go. Any browser, no account">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hobbyorbit.neorgon.com/about/">
+  <meta property="og:site_name" content="Neorgon">
+  <meta property="og:locale" content="en_US">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://hobbyorbit.neorgon.com/about/">
+  <meta name="theme-color" content="#040714">
+  <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/styles/base.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- Neorgon Header Kit (vendored). Keep after style.css, the kit owns the header. -->
+  <script>(function(){var m=location.search.match(/[?&]theme=([\w-]+)/)||document.cookie.match(/(?:^|;\s*)neo_theme=([\w-]+)/);if(m&&m[1]!=='default')document.documentElement.dataset.theme=decodeURIComponent(m[1]);})();</script>
+  <link rel="stylesheet" href="../css/neorgon-header.css">
+  <link rel="stylesheet" href="../css/neorgon-themes.css">
+  <link rel="stylesheet" href="https://cdn.neorgon.org/v1.0.0/header/season.css">
+  <script defer src="../js/neorgon-header.js"></script>
+  <!-- Neorgon Footer Kit (vendored). -->
+  <link rel="stylesheet" href="../css/neorgon-footer.css">
+  <script defer src="../js/neorgon-footer.js"></script>
+  <link rel="stylesheet" href="../kurukuru/info.css">
+  <link rel="stylesheet" href="../css/neorgon-parts.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="header-bar" data-header-mode="app">
+    <div class="header-logo">
+      <a href="../" class="header-title-link">
+        <img src="../energon-classic-logo.png" class="header-logo-img" alt="">
+        <div class="header-title-wrap">
+          <h1>Hobby Orbit</h1>
+          <div class="header-subtitle">A little space for changing interests</div>
+        </div>
+      </a>
+    </div>
+    <div class="header-right">
+      <nav class="header-actions" aria-label="Hobby Orbit">
+        <a class="nav-link" href="../" data-keep-mobile>Open the wheel</a>
+        <a class="nav-link" href="../kurukuru/">iPhone app</a>
+      </nav>
+      <a class="header-home" href="https://neorgon.com/" title="neorgon.com" aria-label="Neorgon home">
+        <svg class="nh-hub-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 4.4 18.58 8.2 18.58 15.8 12 19.6 5.42 15.8 5.42 8.2Z" fill="currentColor" stroke="none"/>
+          <g class="nh-orbit">
+            <path d="M2.47 17.50 A11.0 11.0 0 0 1 14.85 1.37" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <path d="M21.53 6.50 A11.0 11.0 0 0 1 9.15 22.63" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            <circle cx="21.71" cy="6.84" r="1.25" fill="currentColor"/>
+            <circle cx="2.29" cy="17.16" r="1.25" fill="currentColor"/>
+          </g>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <article class="info-document">
+      <h1>For hobbies that<br>come and go.</h1>
+      <p class="info-kicker">Hobby Orbit, free in any browser</p>
+      <p class="info-lead">Hobby Orbit is a wheel of your hobbies and a private journal of the ones you actually pick up. It is made for people whose interests move in cycles: it suggests, you choose, and coming back after months away is something it rewards.</p>
+      <p><a href="../">Open the wheel</a>. There is no account and nothing to install first.</p>
+      <nav class="info-contents" aria-label="On this page"><a href="#what">What it does</a><a href="#where">Where it runs</a><a href="#questions">Common questions</a></nav>
+
+      <section id="what" aria-labelledby="what-title">
+        <h2 id="what-title">What it does</h2>
+        <ul class="info-features">
+          <li><strong>A wheel that suggests</strong>Spin it when you cannot decide. Every slice has an equal chance, and a spin is only an idea until you check in.</li>
+          <li><strong>A spin for right now</strong>Mark the least time and energy a hobby asks, then narrow the spin to what fits the half hour and the mood you have.</li>
+          <li><strong>A check-in with a feeling</strong>Record what you picked and how it felt, with an optional note and what prompted it.</li>
+          <li><strong>Cycles with the counts behind them</strong>A calendar of recorded days, your weekdays and months, and the usual gap for each hobby. It describes what happened and never predicts.</li>
+          <li><strong>Progress without streaks</strong>Levels and titles worked out from your journal. Time away charges a rested glow, rest days count, and nothing decays or expires.</li>
+          <li><strong>A compass for coming back</strong>Leave a line about where you left off and the next step, so returning takes less effort.</li>
+          <li><strong>Seasons</strong>Raise a banner over what you are leaning into for a few weeks. Its hobbies earn double while it runs.</li>
+          <li><strong>Pictures to share</strong>Your orbit, or any year of it, as an image made on your device. You see it first, and it never includes notes or moods.</li>
+        </ul>
+      </section>
+
+      <section id="where" aria-labelledby="where-title">
+        <h2 id="where-title">Where it runs</h2>
+        <p>Anywhere with a current browser: Android phones and tablets, Windows, macOS, Linux and ChromeOS, and iPhone and iPad.</p>
+        <p>You can install it like an app. In Chrome or Edge, use <strong>Install</strong> in the address bar or the browser menu; on an Android phone, <strong>Add to Home screen</strong>; in Safari on iPhone or iPad, <strong>Share</strong> then <strong>Add to Home Screen</strong>. After the first visit it opens without a connection.</p>
+        <p>On iPhone and Apple Watch there is also a native app, <a href="../kurukuru/">Kurukuru</a>, with widgets and a watch dial. A backup file moves your journal between the website and the app.</p>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title">
+        <h2 id="questions-title">Common questions</h2>
+        <details open>
+          <summary>Where does my journal live?</summary>
+          <p>In your browser, on the device you are using. There is no account, nothing is uploaded and the site runs no analytics, so Neorgon never receives your hobbies, notes or moods.</p>
+          <p>That also means it does not sync by itself. <strong>Settings</strong> has <strong>Download backup</strong>, a file you can keep and open on another device, and a spreadsheet export of the journal.</p>
+        </details>
+        <details>
+          <summary>Does it cost anything?</summary>
+          <p>No. It is free, with no ads, and the <a href="https://github.com/energon-a-secas/hobbyorbit-site">source is public</a>.</p>
+        </details>
+        <details>
+          <summary>What if I stop using it for a while?</summary>
+          <p>Nothing is lost and nothing counts against you. There are no streaks to break. When you come back to a hobby after real time away, the check-in earns more, and the journal notes it as a return.</p>
+        </details>
+        <details>
+          <summary>Can I use my own hobbies?</summary>
+          <p>Yes. The starter wheel is only six starting points. Add hobbies from the catalog or create your own, nest them inside each other, and choose their order, colors and icons.</p>
+        </details>
+        <details>
+          <summary>Is it a habit tracker?</summary>
+          <p>No. A habit tracker asks you to do the same thing every day. Hobby Orbit expects you to drift, and it is built to make the drifting visible and the return easy.</p>
+        </details>
+      </section>
+
+      <section id="contact" class="info-contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact</h2>
+        <p>Email <a href="mailto:support@neorgon.org?subject=Hobby%20Orbit">support@neorgon.org</a> with a question or a bug. Your journal stays on your device: send an entry only if it explains the problem and you want us to see it.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="neo-footer" data-footer-mode="minimal">
+    <p>© 2026 Neorgon</p>
+    <nav class="info-pages" aria-label="Hobby Orbit pages"><a href="../">Open the wheel</a><a href="../kurukuru/">Kurukuru for iPhone</a><a href="../kurukuru/privacy/">App privacy policy</a></nav>
+  </footer>
+</body>
+</html>
