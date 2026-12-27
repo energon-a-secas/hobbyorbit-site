@@ -88,7 +88,7 @@ export function drawOrbitCard(canvas, game, cycles, { names = true } = {}) {
  * The dialog every card shares: the exact picture first, then download or share.
  * `draw(canvas, names)` paints it and returns the words a screen reader hears.
  */
-export function openCardDialog({ title, filename, draw, controls = [], saved }) {
+export function openCardDialog({ title, filename, draw, controls = [], saved, namesOption = true, intro = 'This picture is all that gets saved or shared. It is made on this device, and it never includes notes, triggers or moods.' }) {
   const modal = dialogShell(title);
   const canvas = el('canvas', 'orbit-card');
   canvas.setAttribute('role', 'img');
@@ -98,7 +98,7 @@ export function openCardDialog({ title, filename, draw, controls = [], saved }) 
   const message = el('p', 'field-hint'); message.setAttribute('role', 'status');
   const paint = () => canvas.setAttribute('aria-label', draw(canvas, include.checked));
   include.addEventListener('change', paint);
-  modal.body.append(el('p', 'muted', 'This picture is all that gets saved or shared. It is made on this device, and it never includes notes, triggers or moods.'), ...controls, canvas, optIn, message);
+  modal.body.append(el('p', 'muted', intro), ...controls, canvas, ...(namesOption ? [optIn] : []), message);
   const blob = () => new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   const save = button('Download image', null, 'btn btn--primary');
   save.addEventListener('click', async () => {

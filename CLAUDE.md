@@ -42,6 +42,10 @@ the user reloads; they must never clear personal data.
   page on the origin goes to the network. A returning visitor's older worker,
   which answered every page with the wheel, keeps doing so until the new one
   takes over: they accept the app's update, or every tab of the site closes.
+- `about/` explains the product to someone arriving from a search: what it does,
+  where it runs, common questions. Static, same kits and `kurukuru/info.css`,
+  no app JS. A claim there (free, no account, no analytics, what a feature
+  does) must stay true of the app.
 - `kurukuru/` is the iOS app's static support and privacy pages (Kurukuru, the
   App Store listing's URLs): the header and footer kits, no app JS. Its privacy
   page describes the native app, so a change to what the app stores or sends

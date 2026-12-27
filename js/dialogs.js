@@ -50,7 +50,7 @@ export function confirmAction({ title, description, content, label = 'Confirm', 
   modal.show(); cancel.focus();
 }
 
-function parentOptions(state, selected = null) {
+export function parentOptions(state, selected = null) {
   const select = el('select'); select.id = `parent-${crypto.randomUUID()}`;
   select.append(option('Main wheel', ''));
   const visit = (id, depth) => {

@@ -162,3 +162,4 @@ input[type="date"] { color-scheme: dark; }
 .spin-fit { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .spin-fit .field { flex: 1 1 9rem; max-width: 14rem; }
 .hobby-block .spin-fit { margin-top: 0; align-self: stretch; }
+.spin-fit-menu { align-self: flex-end; }

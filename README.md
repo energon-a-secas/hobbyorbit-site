@@ -53,6 +53,8 @@ empty and stays on your device.
 - **Orbit card** -- A picture of your level and furthest hobbies, drawn on the device with an explicit preview; never notes, triggers or moods
 - **Year in orbit** -- Any year of the journal as a picture: recorded days by month, the hobbies with most days, returns, first tries and titles
 - **Spin for right now** -- Mark the least time and energy a hobby asks; the wheel can then draw only from what fits the moment you have
+- **Paste a list** -- Paste your hobbies, one per line or separated by commas, and they land on the wheel together
+- **Hobby menu** -- Your marked hobbies as quick bites, mains and long stretches, in a picture to keep on your phone or print
 - **Compass** -- Per hobby: where you left off, the next step, the blocker
 - **Today strip, shortcuts and CSV** -- Level, this week, rested glow and compass above the wheel; home screen shortcuts when installed; the journal as a CSV
 - **Private sharing** -- Preview an update; notes are included only when selected
