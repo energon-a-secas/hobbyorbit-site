@@ -2,6 +2,9 @@ import { createWheel } from './wheel.js';
 import { MOODS, TRIGGERS } from './model.js';
 import { prefersReducedMotion } from './neorgon-dom.js';
 import { byId, el, button, option, iconBadge, announce, showError } from './ui-dom.js';
+import { evaluate, localDateOf } from './progress.js';
+import { buildCycles } from './cycles.js';
+import { renderToday, renderProgress } from './ui-progress.js';
 import { renderCurrent, renderManager, renderJournal, renderPatterns, renderStorage, renderBreadcrumb } from './ui-views.js';
 
 function buildForm(state) {
@@ -36,18 +39,37 @@ function updateHobbyOptions(state, keepSelection = true) {
   else select.value = '';
 }
 
-export function createInterface(catalog, store) {
-  const ui = { view: 'wheel', focusId: null, selectedId: null, landedId: null, spinning: false, spinId: 0 };
+export function createInterface(catalog, store, extras) {
+  const ui = { view: 'wheel', focusId: null, selectedId: null, landedId: null, spinning: false, spinId: 0, journalText: '', journalHobby: '' };
   let treeSignature = ''; let wheelSignature = ''; let optionsSignature = '';
   let preferencesSignature = '';
-  let renderedJournal = null; let renderedPatterns = null;
-  const ctx = { catalog, store, ui, wheel: null };
-  const renderActiveHistory = (state) => {
-    if (ui.view === 'journal' && renderedJournal !== state.journal) {
-      renderJournal(state); renderedJournal = state.journal;
+  let renderedJournal = null; let renderedPatterns = null; let renderedProgress = null; let renderedToday = null;
+  let insightKey = null; let insight = null;
+  const ctx = { catalog, store, extras, ui, wheel: null };
+  // Progress and cycles are derived, so they are worked out once per change (and per day).
+  ctx.insight = () => {
+    const state = store.getState(); const compass = extras.get().compass; const now = new Date();
+    const date = localDateOf(now);
+    if (!insightKey || insightKey[0] !== state || insightKey[1] !== compass || insightKey[2] !== date) {
+      insight = { game: evaluate(state, compass, now), cycles: buildCycles(state, now), compass };
+      insightKey = [state, compass, date];
     }
-    if (ui.view === 'patterns' && renderedPatterns !== state) {
-      renderPatterns(state); renderedPatterns = state;
+    return insight;
+  };
+  const renderActiveHistory = (state) => {
+    const journalKey = `${ui.journalText}\n${ui.journalHobby}`;
+    if (ui.view === 'journal' && (renderedJournal?.[0] !== state.journal || renderedJournal[1] !== journalKey)) {
+      renderJournal(state, ui); renderedJournal = [state.journal, journalKey];
+    }
+    const current = ctx.insight();
+    if (ui.view === 'patterns' && renderedPatterns !== current) {
+      renderPatterns(state, current.cycles); renderedPatterns = current;
+    }
+    if (ui.view === 'progress' && renderedProgress !== current) {
+      renderProgress(state, current.compass, current.game); renderedProgress = current;
+    }
+    if (ui.view === 'wheel' && renderedToday !== current) {
+      renderToday(state, current.compass, current.game, current.cycles); renderedToday = current;
     }
   };
   ctx.dispatch = (action) => {
@@ -77,7 +99,7 @@ export function createInterface(catalog, store) {
     }
   };
   ctx.setView = (view, focus = false) => {
-    if (!['wheel', 'journal', 'patterns', 'settings'].includes(view)) return;
+    if (!['wheel', 'journal', 'patterns', 'progress', 'settings'].includes(view)) return;
     ui.view = view;
     document.querySelectorAll('[data-view]').forEach((tab) => {
       const active = tab.dataset.view === view;
@@ -136,6 +158,7 @@ export function createInterface(catalog, store) {
   });
   ctx.refresh(); ctx.resetDraft();
   store.subscribe(ctx.refresh);
+  extras.subscribe(ctx.refresh);
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   motionQuery.addEventListener('change', ctx.refresh);
   byId('boot-state').hidden = true; byId('app-content').hidden = false;

@@ -1,6 +1,7 @@
 import { safeSet, safeRemove, storageAvailable } from './neorgon-persist.js';
 import { createInitialState, validateState, applyAction } from './model.js';
 import { exactFields, requireValue, instant, freezeData } from './model-validation.js';
+import { validateExtras } from './extras.js';
 
 export const STORAGE_KEY = 'hobbyorbit:state:v1';
 const RECOVERY_KEY = 'hobbyorbit:recovery';
@@ -39,13 +40,21 @@ function decodeBackup(text) {
   let value;
   try { value = JSON.parse(text); }
   catch { throw new Error('This file is not valid JSON. Choose a Hobby Orbit backup.'); }
-  exactFields(value, ['format', 'version', 'exportedAt', 'state'], 'Backup');
+  // `extras` (the compass) is optional: the iPhone app's website backup has none.
+  const withExtras = value !== null && typeof value === 'object' && Object.hasOwn(value, 'extras');
+  exactFields(value, ['format', 'version', 'exportedAt', 'state', ...(withExtras ? ['extras'] : [])], 'Backup');
   requireValue(value.format === 'hobbyorbit-backup', 'This file is not a Hobby Orbit backup.');
   requireValue(value.version === 1, 'This backup version is not supported. Keep the original file.');
   instant(value.exportedAt, 'Backup export time');
   const checked = validateState(value.state);
   requireValue(checked.ok, checked.error);
-  return checked.state;
+  let extras = null;
+  if (withExtras) {
+    const checkedExtras = validateExtras(value.extras);
+    requireValue(checkedExtras.ok, checkedExtras.error);
+    extras = checkedExtras.extras;
+  }
+  return { state: checked.state, extras };
 }
 
 function decodeRecoveryArchive(raw) {
@@ -162,9 +171,9 @@ export function createStore(catalog, options = {}) {
   }
 
   function importBackup(text, importOptions = {}) {
-    let next;
+    let next; let nextExtras;
     try {
-      next = decodeBackup(text);
+      ({ state: next, extras: nextExtras } = decodeBackup(text));
       requireValue(importOptions !== null && typeof importOptions === 'object' && !Array.isArray(importOptions),
         'Import options must be an object.');
       exactFields(importOptions, Object.hasOwn(importOptions, 'preserveConflictingRecovery') ?
@@ -213,6 +222,8 @@ export function createStore(catalog, options = {}) {
     }
     state = freezeData(next);
     setStatus('saved', savedMessage);
+    // A backup without a compass (the iPhone app's) leaves this device's compass alone.
+    if (nextExtras && options.extras) options.extras.replace(nextExtras);
     publish();
     return { ok: true, saved: true };
   }
@@ -227,7 +238,8 @@ export function createStore(catalog, options = {}) {
       return () => listeners.delete(fn);
     },
     exportBackup: () => JSON.stringify({ format: 'hobbyorbit-backup', version: 1,
-      exportedAt: new Date().toISOString(), state }, null, 2),
+      exportedAt: new Date().toISOString(), state,
+      ...(options.extras?.hasContent() ? { extras: options.extras.get() } : {}) }, null, 2),
     importBackup,
     getRecovery: () => recovery,
     getRecoveries,
